@@ -264,6 +264,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   $('quickEditBuy').value=s.buy??'';
   $('quickEditSell').value=s.sell??'';
   $('quickEditStatus').textContent='';
+  safeHistoryPush({appView:'quickEdit',serviceId:s.id},'','#quick-edit');
   $('quickEditModal').classList.add('open');document.body.classList.add('modal-open');
  }
  function closeQuickEdit(){ $('quickEditModal').classList.remove('open');document.body.classList.remove('modal-open');quickEditingServiceId=null; }
@@ -303,6 +304,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  let homeBackArmedAt=0,homeBackToastTimer=null;
  function showHomeBackToast(){const toast=$('backExitToast');toast.classList.add('show');clearTimeout(homeBackToastTimer);homeBackToastTimer=setTimeout(()=>toast.classList.remove('show'),1900);}
  window.addEventListener('popstate',e=>{
+  if($('quickEditModal').classList.contains('open')){closeQuickEdit();homeBackArmedAt=0;return;}
   if($('settingsModal').classList.contains('open')){
    const activeSettingsPage=document.querySelector('.settings-page.active');
    if(activeSettingsPage){showSettingsMenu();homeBackArmedAt=0;return;}
