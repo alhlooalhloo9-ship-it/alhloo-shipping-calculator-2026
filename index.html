@@ -214,43 +214,28 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   rateLoading=true;
   const status=$('rateStatus');status.classList.remove('error');status.textContent='جارٍ تحديث سعر الصرف…';
   try{
-   const urls=[
-    'https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=ar',
-    'https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=en'
-   ];
-   let data=null,lastError=null;
-   for(const url of urls){
-    try{
-     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
-     const res=await fetch(url,{cache:'no-store',signal:controller.signal});
-     clearTimeout(timer);
-     if(!res.ok)throw new Error('HTTP '+res.status);
-     data=await res.json();
-     if(data&&typeof data==='object')break;
-     throw new Error('استجابة غير صالحة');
-    }catch(e){lastError=e;data=null;}
-   }
-   if(!data)throw lastError||new Error('تعذر الاتصال بمصدر السعر');
-   const groups=['effectiveRates','marketRates','cbsRates'];
-   let usd=null;
-   for(const key of groups){
-    const arr=Array.isArray(data[key])?data[key]:[];
-    usd=arr.find(x=>String(x.currency||x.Currency||'').toUpperCase()==='USD'&&Number(x.mid??x.Mid??x.sell??x.Sell)>0);
-    if(usd)break;
-   }
-   if(!usd)throw new Error('لم يتم العثور على سعر USD في استجابة المصدر');
-   rate=Number(usd.mid??usd.Mid??usd.sell??usd.Sell);
-   rateUpdated=usd.timestampUtc||usd.TimestampUtc||data.timestampUtc||null;
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),15000);
+   let res;
+   try{res=await fetch('/api/rate?ts='+Date.now(),{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});}
+   finally{clearTimeout(timer);}
+   let data;
+   try{data=await res.json();}catch(e){throw new Error('استجابة خادم السعر ليست JSON صالحة');}
+   if(!res.ok)throw new Error(data&&data.error?data.error:'HTTP '+res.status);
+   const value=Number(data.rate);
+   if(!(value>0&&Number.isFinite(value)))throw new Error('الخادم لم يرجع سعراً صالحاً للدولار');
+   rate=value;
+   rateUpdated=data.timestampUtc||null;
    $('rateValue').textContent=fmt(rate,2);
    if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*rate,2);
    else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/rate,2);
    calculate();
    const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
    status.textContent='سعر السوق من LiraScope · آخر تحديث: '+when+' · 1 دولار = '+fmt(rate,2)+' ليرة جديدة';
-   calculate();
   }catch(err){
    status.classList.add('error');
-   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+').':'تعذّر جلب سعر الصرف من LiraScope. الحساب بالليرة متوقف حتى يتوفر سعر موثوق.';
+   const reason=err&&err.name==='AbortError'?'انتهت مهلة الاتصال بخادم السعر':(err&&err.message?err.message:'خطأ غير معروف');
+   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+'). سبب الخطأ: '+reason:'تعذّر جلب سعر الصرف. السبب: '+reason;
    if(!rate)$('rateValue').textContent='غير متاح';
    calculate();
   }finally{
