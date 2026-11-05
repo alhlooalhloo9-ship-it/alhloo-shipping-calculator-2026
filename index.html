@@ -255,9 +255,13 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   if(rate>0){const appliedRate=effectiveRate();if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*appliedRate;}else{syp=num($('amountSyp').value)||0;usd=syp/appliedRate;}}
   else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
   if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
-  $('outCoins').textContent=fmt(coins,0);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
+  $('outCoins').textContent=fmt(coins,0);
+  $('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
+  $('outCost').parentElement.style.display=hideCosts?'none':'';
+  $('outCostSyp').parentElement.style.display=hideCosts?'none':'';
   $('outProfitUsd').textContent='$'+fmt(profit);
   $('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
+  $('outProfitUsd').parentElement.parentElement.style.display=hideProfits?'none':'';
  }
  function periodStart(period,now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(period==='month')return new Date(now.getFullYear(),now.getMonth(),1);if(period==='week'){const offset=(d.getDay()+6)%7;d.setDate(d.getDate()-offset);}return d;}
  function renderHistory(){
@@ -272,6 +276,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   $('historyCapitalUsd').parentElement.style.display=hideCosts?'none':'';
   $('historyCapitalSyp').parentElement.style.display=hideCosts?'none':'';
   $('historyCapitalUsd').textContent='$'+fmt(capital);
+  $('historyProfitUsd').parentElement.style.display=hideProfits?'none':'';
   $('historyProfitSyp').parentElement.style.display=hideProfits?'none':'';
   $('historyProfitUsd').textContent='$'+fmt(profit);
   $('historyProfitSyp').textContent=appliedRate?fmt(profit*appliedRate):'—';
