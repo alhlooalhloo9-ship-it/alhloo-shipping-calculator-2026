@@ -208,7 +208,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   if(rate>0){if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*rate;}else{syp=num($('amountSyp').value)||0;usd=syp/rate;}}
   else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
   if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
-  $('outCoins').textContent=fmt(coins,2);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
+  $('outCoins').textContent=fmt(coins,0);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
   $('outProfitUsd').textContent='$'+fmt(profit);$('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
  }
  function periodStart(period,now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(period==='month')return new Date(now.getFullYear(),now.getMonth(),1);if(period==='week'){const offset=(d.getDay()+6)%7;d.setDate(d.getDate()-offset);}return d;}
