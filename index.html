@@ -137,7 +137,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    const row=document.createElement('div');row.className='history-item';row.style.display='flex';row.style.alignItems='center';row.style.justifyContent='space-between';row.style.gap='10px';
    const info=document.createElement('div');info.style.minWidth='0';
    const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
-   const detail=document.createElement('div');detail.className='hint';detail.textContent=fmt(s.coins,0)+' كوين · شراء {$('amountUsd').value='';$('amountSyp').value='';$('saveStatus').textContent='';}
+   const detail=document.createElement('div');detail.className='hint';detail.textContent=fmt(s.coins,0)+' كوين · شراء 
  function render(){
   $('serviceCount').textContent=services.length;
   const host=$('servicesList');host.innerHTML='';
@@ -165,22 +165,30 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings();});
  $('serviceForm').addEventListener('submit',async e=>{
   e.preventDefault();const name=$('serviceName').value.trim(),coins=num($('coins').value),buy=num($('buy').value),sell=num($('sell').value);
-  if(!name){alert('اكتب اسم التطبيق أو الخدمة أولاً.');$('serviceName').focus();return;}if(!(coins>0&&buy>=0&&sell>0)){alert('تأكد من إدخال عدد كوينزات وسعر بيع صحيحين، وسعر شراء يساوي صفراً أو أكثر.');return;}
+  if(!name){alert('اكتب اسم التطبيق أو الخدمة أولاً.');$('serviceName').focus();return;}
+  if(!(coins>0&&buy>=0&&sell>0)){alert('تأكد من إدخال عدد كوينزات وسعر بيع صحيحين، وسعر شراء يساوي صفراً أو أكثر.');return;}
   const previous=editingServiceId?services.find(x=>x.id===editingServiceId):null;
-  let image=previous?.image||'';const file=$('serviceImage').files[0];
-  if(file){if(file.size>2*1024*1024){alert('حجم الصورة كبير. اختر صورة أصغر من 2 ميغابايت.');return;}image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=> '');if(!image){alert('تعذرت قراءة الصورة. جرّب اختيارها من جديد.');return;}}
+  let image=previous?previous.image||'':'';
+  const file=$('serviceImage').files[0];
+  if(file){
+   if(file.size>2*1024*1024){alert('حجم الصورة كبير. اختر صورة أصغر من 2 ميغابايت.');return;}
+   image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=> '');
+   if(!image){alert('تعذرت قراءة الصورة. جرّب اختيارها من جديد.');return;}
+  }
   if(editingServiceId){
    if(!previous){alert('لم يتم العثور على الخدمة المطلوب تعديلها.');resetServiceForm();return;}
-   const oldServices=services.slice();
+   const oldServices=services;
    services=services.map(s=>s.id===editingServiceId?{...s,name,coins,buy,sell,image}:s);
    try{save();}catch(err){services=oldServices;alert('تعذّر حفظ التعديلات؛ مساحة التخزين غير كافية.');return;}
   }else{
    const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,coins,buy,sell,image};
-   services.unshift(item);selectedId=item.id;try{save();}catch(err){services.shift();alert('مساحة التخزين غير كافية لحفظ الصورة أو الخدمة. جرّب صورة أصغر.');return;}
+   services.unshift(item);selectedId=item.id;
+   try{save();}catch(err){services.shift();alert('مساحة التخزين غير كافية لحفظ الصورة أو الخدمة. جرّب صورة أصغر.');return;}
   }
   resetServiceForm();render();closeSettings();
  });
  $('serviceForm').addEventListener('reset',e=>{if(editingServiceId){e.preventDefault();resetServiceForm();}});
+;
  let activeInput='usd',rateLoading=false;
  function syncCurrency(source){
   activeInput=source;
@@ -266,7 +274,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  load();fetchRate();setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchRate();});
 })();
 </script>
-</body></html>+fmt(s.buy)+' · بيع {$('amountUsd').value='';$('amountSyp').value='';$('saveStatus').textContent='';}
+</body></html>+fmt(s.buy)+' · بيع 
  function render(){
   $('serviceCount').textContent=services.length;
   const host=$('servicesList');host.innerHTML='';
