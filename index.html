@@ -108,6 +108,10 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  </form>
 </section>
 
+<section class="panel" style="margin-top:17px">
+ <div class="panel-head"><h2>إدارة التطبيقات والخدمات</h2><span class="hint">تعديل معلومات الخدمات المضافة مسبقاً</span></div>
+ <div id="manageServicesList" class="history-list"><div class="empty">ما في خدمات مضافة حالياً.</div></div>
+</section>
 
   <section class="panel" style="margin-top:17px">
    <div class="panel-head"><h2>سعر الصرف التلقائي</h2></div>
@@ -121,11 +125,291 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  const $=id=>document.getElementById(id);
  const STORAGE='alhloo_coin_shipping_services_v1';
  const HISTORY_STORAGE='alhloo_coin_shipping_history_v1';
- let services=[],history=[],selectedId=null,mode='usd',rate=null,rateUpdated=null;
+ let services=[],history=[],selectedId=null,mode='usd',rate=null,rateUpdated=null,editingServiceId=null;
  const fmt=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
  const num=v=>{if(typeof v==='number')return v;return Number(String(v??'').trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g,'.').replace(/٬/g,'').replace(/,/g,''));};
  function load(){try{services=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(!Array.isArray(services))services=[];}catch(e){services=[];}try{history=JSON.parse(localStorage.getItem(HISTORY_STORAGE)||'[]');if(!Array.isArray(history))history=[];}catch(e){history=[];}if(services.length)selectedId=services[0].id;render();renderHistory();}
  function save(){localStorage.setItem(STORAGE,JSON.stringify(services));}
+ function renderManageServices(){
+  const host=$('manageServicesList');host.innerHTML='';
+  if(!services.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='ما في خدمات مضافة حالياً.';host.append(empty);return;}
+  services.forEach(s=>{
+   const row=document.createElement('div');row.className='history-item';row.style.display='flex';row.style.alignItems='center';row.style.justifyContent='space-between';row.style.gap='10px';
+   const info=document.createElement('div');info.style.minWidth='0';
+   const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
+   const detail=document.createElement('div');detail.className='hint';detail.textContent=fmt(s.coins,0)+' كوين · شراء {$('amountUsd').value='';$('amountSyp').value='';$('saveStatus').textContent='';}
+ function render(){
+  $('serviceCount').textContent=services.length;
+  const host=$('servicesList');host.innerHTML='';
+  if(!services.length){host.innerHTML='<div class="home-empty">ما في خدمات مضافة حالياً.<br>افتح الإعدادات لإضافة أول خدمة.</div>';selectedId=null;$('amountUsd').disabled=true;$('amountSyp').disabled=true;$('saveTransaction').disabled=true;calculate();return;}
+  services.forEach(s=>{
+   const b=document.createElement('button');b.type='button';b.className='service tile';
+   const im=document.createElement('img');im.className='thumb';im.alt='صورة الخدمة';
+   if(s.image){im.src=s.image;}else{im.alt='₵';im.style.objectFit='contain';im.style.padding='25px';}
+   const info=document.createElement('div');info.className='sinfo';
+   const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
+   const details=document.createElement('span');details.textContent=fmt(s.coins,0)+' كوين · اضغط لفتح الحاسبة';
+   info.append(title,details);b.append(im,info);b.addEventListener('click',()=>{selectedId=s.id;openCalculator();});host.append(b);
+  });
+  $('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();$('saveTransaction').disabled=!getSelected();renderManageServices();calculate();
+ }
+ function openCalculator(){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
+ function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');clearInputs();window.scrollTo({top:0,behavior:'smooth'});}
+ function openSettings(){$('settingsModal').classList.add('open');document.body.classList.add('modal-open');}
+ function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');}
+ function getSelected(){return services.find(s=>s.id===selectedId)||null;}
+ $('settingsBtn').addEventListener('click',openSettings);
+ $('closeSettings').addEventListener('click',closeSettings);
+ $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
+ $('backHome').addEventListener('click',showHome);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings();});
+ $('serviceForm').addEventListener('submit',async e=>{
+  e.preventDefault();const name=$('serviceName').value.trim(),coins=num($('coins').value),buy=num($('buy').value),sell=num($('sell').value);
+  if(!name){alert('اكتب اسم التطبيق أو الخدمة أولاً.');$('serviceName').focus();return;}if(!(coins>0&&buy>=0&&sell>0)){alert('تأكد من إدخال عدد كوينزات وسعر بيع صحيحين، وسعر شراء يساوي صفراً أو أكثر.');return;}
+  const previous=editingServiceId?services.find(x=>x.id===editingServiceId):null;
+  let image=previous?.image||'';const file=$('serviceImage').files[0];
+  if(file){if(file.size>2*1024*1024){alert('حجم الصورة كبير. اختر صورة أصغر من 2 ميغابايت.');return;}image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=> '');if(!image){alert('تعذرت قراءة الصورة. جرّب اختيارها من جديد.');return;}}
+  if(editingServiceId){
+   if(!previous){alert('لم يتم العثور على الخدمة المطلوب تعديلها.');resetServiceForm();return;}
+   const oldServices=services.slice();
+   services=services.map(s=>s.id===editingServiceId?{...s,name,coins,buy,sell,image}:s);
+   try{save();}catch(err){services=oldServices;alert('تعذّر حفظ التعديلات؛ مساحة التخزين غير كافية.');return;}
+  }else{
+   const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,coins,buy,sell,image};
+   services.unshift(item);selectedId=item.id;try{save();}catch(err){services.shift();alert('مساحة التخزين غير كافية لحفظ الصورة أو الخدمة. جرّب صورة أصغر.');return;}
+  }
+  resetServiceForm();render();closeSettings();
+ });
+ $('serviceForm').addEventListener('reset',e=>{if(editingServiceId){e.preventDefault();resetServiceForm();}});
+ let activeInput='usd',rateLoading=false;
+ function syncCurrency(source){
+  activeInput=source;
+  const from=source==='usd'?'amountUsd':'amountSyp';
+  const to=source==='usd'?'amountSyp':'amountUsd';
+  const raw=$(from).value.trim();
+  if(!raw){$(to).value='';calculate();return;}
+  const value=num(raw);
+  if(rate>0&&Number.isFinite(value)&&value>=0){
+   $(to).value=fmt(source==='usd'?value*rate:value/rate,2);
+  }else{
+   $(to).value='';
+   if(!rate&&!rateLoading)fetchRate();
+  }
+  calculate();
+ }
+ $('amountUsd').addEventListener('input',()=>syncCurrency('usd'));
+ $('amountSyp').addEventListener('input',()=>syncCurrency('syp'));
+ function calculate(){
+  const s=getSelected();let usd=0,syp=0,coins=0,cost=0,profit=0;
+  if(rate>0){if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*rate;}else{syp=num($('amountSyp').value)||0;usd=syp/rate;}}
+  else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
+  if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
+  $('outCoins').textContent=fmt(coins,2);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
+  $('outProfitUsd').textContent='$'+fmt(profit);$('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
+ }
+ function renderHistory(){
+  const host=$('historyList');host.innerHTML='';$('historyCount').textContent=String(history.length);
+  if(!history.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في عمليات محفوظة.';host.append(e);return;}
+  history.forEach(function(x){
+   const card=document.createElement('div');card.className='history-item';
+   const a=document.createElement('div');a.textContent='عدد الكوينزات: '+fmt(x.coins,2);card.append(a);
+   const b=document.createElement('div');b.textContent='المبلغ بالدولار: '+fmt(x.usd,2);card.append(b);
+   const d=document.createElement('div');d.textContent='المبلغ بالليرة السورية الجديدة: '+fmt(x.syp,2);card.append(d);
+   if(Number.isFinite(Number(x.costUsd))){const co=document.createElement('div');co.textContent='التكلفة بالدولار: '+fmt(x.costUsd,2);card.append(co);}
+   if(Number.isFinite(Number(x.profitUsd))){const pr=document.createElement('div');pr.textContent='الربح بالدولار: '+fmt(x.profitUsd,2);card.append(pr);}
+   const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);host.append(card);
+  });
+ }
+ $('saveTransaction').addEventListener('click',function(){
+  const s=getSelected(),usd=num($('amountUsd').value),syp=num($('amountSyp').value),coins=s&&usd>0?usd/s.sell*s.coins:0;
+  if(!s||!(usd>0)||!(coins>0)||!(syp>0)){$('saveStatus').textContent='أدخل المبلغ بالدولار وتأكد من توفر قيمة الليرة قبل الحفظ.';return;}
+  const cost=coins/s.coins*s.buy,profit=usd-cost;
+  const record={serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,costUsd:cost,profitUsd:profit,savedAt:new Date().toISOString()};
+  const next=history.slice();next.unshift(record);
+  try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));history=next;renderHistory();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
+  catch(err){$('saveStatus').textContent='تعذّر الحفظ؛ مساحة التخزين غير كافية.';}
+ });
+ $('toggleHistory').addEventListener('click',function(){const p=$('historyPanel');p.style.display=p.style.display==='none'?'block':'none';});
+ async function fetchRate(){
+  if(rateLoading)return;
+  rateLoading=true;
+  const status=$('rateStatus');status.classList.remove('error');status.textContent='جارٍ تحديث سعر الصرف…';
+  try{
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),15000);
+   let res;
+   try{res=await fetch('/api/rate?ts='+Date.now(),{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});}
+   finally{clearTimeout(timer);}
+   let data;
+   try{data=await res.json();}catch(e){throw new Error('استجابة خادم السعر ليست JSON صالحة');}
+   if(!res.ok)throw new Error(data&&data.error?data.error:'HTTP '+res.status);
+   const value=Number(data.rate);
+   if(!(value>0&&Number.isFinite(value)))throw new Error('الخادم لم يرجع سعراً صالحاً للدولار');
+   rate=value;
+   rateUpdated=data.timestampUtc||null;
+   $('rateValue').textContent=fmt(rate,2);
+   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*rate,2);
+   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/rate,2);
+   calculate();
+   const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
+   status.textContent='سعر السوق من LiraScope · آخر تحديث: '+when+' · 1 دولار = '+fmt(rate,2)+' ليرة جديدة';
+  }catch(err){
+   status.classList.add('error');
+   const reason=err&&err.name==='AbortError'?'انتهت مهلة الاتصال بخادم السعر':(err&&err.message?err.message:'خطأ غير معروف');
+   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+'). سبب الخطأ: '+reason:'تعذّر جلب سعر الصرف. السبب: '+reason;
+   if(!rate)$('rateValue').textContent='غير متاح';
+   calculate();
+  }finally{
+   rateLoading=false;
+  }
+ }
+ load();fetchRate();setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchRate();});
+})();
+</script>
+</body></html>+fmt(s.buy)+' · بيع {$('amountUsd').value='';$('amountSyp').value='';$('saveStatus').textContent='';}
+ function render(){
+  $('serviceCount').textContent=services.length;
+  const host=$('servicesList');host.innerHTML='';
+  if(!services.length){host.innerHTML='<div class="home-empty">ما في خدمات مضافة حالياً.<br>افتح الإعدادات لإضافة أول خدمة.</div>';selectedId=null;$('amountUsd').disabled=true;$('amountSyp').disabled=true;$('saveTransaction').disabled=true;calculate();return;}
+  services.forEach(s=>{
+   const b=document.createElement('button');b.type='button';b.className='service tile';
+   const im=document.createElement('img');im.className='thumb';im.alt='صورة الخدمة';
+   if(s.image){im.src=s.image;}else{im.alt='₵';im.style.objectFit='contain';im.style.padding='25px';}
+   const info=document.createElement('div');info.className='sinfo';
+   const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
+   const details=document.createElement('span');details.textContent=fmt(s.coins,0)+' كوين · اضغط لفتح الحاسبة';
+   info.append(title,details);b.append(im,info);b.addEventListener('click',()=>{selectedId=s.id;openCalculator();});host.append(b);
+  });
+  $('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();$('saveTransaction').disabled=!getSelected();calculate();
+ }
+ function openCalculator(){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
+ function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');clearInputs();window.scrollTo({top:0,behavior:'smooth'});}
+ function openSettings(){$('settingsModal').classList.add('open');document.body.classList.add('modal-open');}
+ function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');}
+ function getSelected(){return services.find(s=>s.id===selectedId)||null;}
+ $('settingsBtn').addEventListener('click',openSettings);
+ $('closeSettings').addEventListener('click',closeSettings);
+ $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
+ $('backHome').addEventListener('click',showHome);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings();});
+ $('serviceForm').addEventListener('submit',async e=>{
+  e.preventDefault();const name=$('serviceName').value.trim(),coins=num($('coins').value),buy=num($('buy').value),sell=num($('sell').value);
+  if(!name){alert('اكتب اسم التطبيق أو الخدمة أولاً.');$('serviceName').focus();return;}if(!(coins>0&&buy>=0&&sell>0)){alert('تأكد من إدخال عدد كوينزات وسعر بيع صحيحين، وسعر شراء يساوي صفراً أو أكثر.');return;}
+  let image='';const file=$('serviceImage').files[0];
+  if(file){if(file.size>2*1024*1024){alert('حجم الصورة كبير. اختر صورة أصغر من 2 ميغابايت.');return;}image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=> '');}
+  const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,coins,buy,sell,image};
+  services.unshift(item);selectedId=item.id;try{save();}catch(err){services.shift();alert('مساحة التخزين غير كافية لحفظ الصورة أو الخدمة. جرّب صورة أصغر.');return;}
+  e.target.reset();render();closeSettings();
+ });
+ let activeInput='usd',rateLoading=false;
+ function syncCurrency(source){
+  activeInput=source;
+  const from=source==='usd'?'amountUsd':'amountSyp';
+  const to=source==='usd'?'amountSyp':'amountUsd';
+  const raw=$(from).value.trim();
+  if(!raw){$(to).value='';calculate();return;}
+  const value=num(raw);
+  if(rate>0&&Number.isFinite(value)&&value>=0){
+   $(to).value=fmt(source==='usd'?value*rate:value/rate,2);
+  }else{
+   $(to).value='';
+   if(!rate&&!rateLoading)fetchRate();
+  }
+  calculate();
+ }
+ $('amountUsd').addEventListener('input',()=>syncCurrency('usd'));
+ $('amountSyp').addEventListener('input',()=>syncCurrency('syp'));
+ function calculate(){
+  const s=getSelected();let usd=0,syp=0,coins=0,cost=0,profit=0;
+  if(rate>0){if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*rate;}else{syp=num($('amountSyp').value)||0;usd=syp/rate;}}
+  else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
+  if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
+  $('outCoins').textContent=fmt(coins,2);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
+  $('outProfitUsd').textContent='$'+fmt(profit);$('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
+ }
+ function renderHistory(){
+  const host=$('historyList');host.innerHTML='';$('historyCount').textContent=String(history.length);
+  if(!history.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في عمليات محفوظة.';host.append(e);return;}
+  history.forEach(function(x){
+   const card=document.createElement('div');card.className='history-item';
+   const a=document.createElement('div');a.textContent='عدد الكوينزات: '+fmt(x.coins,2);card.append(a);
+   const b=document.createElement('div');b.textContent='المبلغ بالدولار: '+fmt(x.usd,2);card.append(b);
+   const d=document.createElement('div');d.textContent='المبلغ بالليرة السورية الجديدة: '+fmt(x.syp,2);card.append(d);
+   if(Number.isFinite(Number(x.costUsd))){const co=document.createElement('div');co.textContent='التكلفة بالدولار: '+fmt(x.costUsd,2);card.append(co);}
+   if(Number.isFinite(Number(x.profitUsd))){const pr=document.createElement('div');pr.textContent='الربح بالدولار: '+fmt(x.profitUsd,2);card.append(pr);}
+   const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);host.append(card);
+  });
+ }
+ $('saveTransaction').addEventListener('click',function(){
+  const s=getSelected(),usd=num($('amountUsd').value),syp=num($('amountSyp').value),coins=s&&usd>0?usd/s.sell*s.coins:0;
+  if(!s||!(usd>0)||!(coins>0)||!(syp>0)){$('saveStatus').textContent='أدخل المبلغ بالدولار وتأكد من توفر قيمة الليرة قبل الحفظ.';return;}
+  const cost=coins/s.coins*s.buy,profit=usd-cost;
+  const record={serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,costUsd:cost,profitUsd:profit,savedAt:new Date().toISOString()};
+  const next=history.slice();next.unshift(record);
+  try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));history=next;renderHistory();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
+  catch(err){$('saveStatus').textContent='تعذّر الحفظ؛ مساحة التخزين غير كافية.';}
+ });
+ $('toggleHistory').addEventListener('click',function(){const p=$('historyPanel');p.style.display=p.style.display==='none'?'block':'none';});
+ async function fetchRate(){
+  if(rateLoading)return;
+  rateLoading=true;
+  const status=$('rateStatus');status.classList.remove('error');status.textContent='جارٍ تحديث سعر الصرف…';
+  try{
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),15000);
+   let res;
+   try{res=await fetch('/api/rate?ts='+Date.now(),{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});}
+   finally{clearTimeout(timer);}
+   let data;
+   try{data=await res.json();}catch(e){throw new Error('استجابة خادم السعر ليست JSON صالحة');}
+   if(!res.ok)throw new Error(data&&data.error?data.error:'HTTP '+res.status);
+   const value=Number(data.rate);
+   if(!(value>0&&Number.isFinite(value)))throw new Error('الخادم لم يرجع سعراً صالحاً للدولار');
+   rate=value;
+   rateUpdated=data.timestampUtc||null;
+   $('rateValue').textContent=fmt(rate,2);
+   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*rate,2);
+   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/rate,2);
+   calculate();
+   const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
+   status.textContent='سعر السوق من LiraScope · آخر تحديث: '+when+' · 1 دولار = '+fmt(rate,2)+' ليرة جديدة';
+  }catch(err){
+   status.classList.add('error');
+   const reason=err&&err.name==='AbortError'?'انتهت مهلة الاتصال بخادم السعر':(err&&err.message?err.message:'خطأ غير معروف');
+   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+'). سبب الخطأ: '+reason:'تعذّر جلب سعر الصرف. السبب: '+reason;
+   if(!rate)$('rateValue').textContent='غير متاح';
+   calculate();
+  }finally{
+   rateLoading=false;
+  }
+ }
+ load();fetchRate();setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchRate();});
+})();
+</script>
+</body></html>+fmt(s.sell);
+   info.append(title,detail);
+   const edit=document.createElement('button');edit.type='button';edit.className='secondary small';edit.textContent='تعديل المعلومات';edit.addEventListener('click',()=>startEditService(s.id));
+   row.append(info,edit);host.append(row);
+  });
+ }
+ function startEditService(id){
+  const s=services.find(x=>x.id===id);if(!s)return;
+  editingServiceId=id;
+  $('serviceName').value=s.name||'';
+  $('coins').value=s.coins;
+  $('buy').value=s.buy;
+  $('sell').value=s.sell;
+  $('serviceImage').value='';
+  $('serviceForm').querySelector('button[type="submit"]').textContent='حفظ التعديلات';
+  $('serviceForm').querySelector('button[type="reset"]').textContent='إلغاء التعديل';
+  $('serviceForm').scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ function resetServiceForm(){
+  editingServiceId=null;
+  $('serviceForm').reset();
+  $('serviceForm').querySelector('button[type="submit"]').textContent='حفظ الخدمة';
+  $('serviceForm').querySelector('button[type="reset"]').textContent='مسح الحقول';
+ }
  function clearInputs(){$('amountUsd').value='';$('amountSyp').value='';$('saveStatus').textContent='';}
  function render(){
   $('serviceCount').textContent=services.length;
