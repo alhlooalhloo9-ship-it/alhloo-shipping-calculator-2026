@@ -160,7 +160,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   services.unshift(item);selectedId=item.id;try{save();}catch(err){services.shift();alert('مساحة التخزين غير كافية لحفظ الصورة أو الخدمة. جرّب صورة أصغر.');return;}
   e.target.reset();render();closeSettings();
  });
- let activeInput='usd';
+ let activeInput='usd',rateLoading=false;
  function syncCurrency(source){
   activeInput=source;
   const from=source==='usd'?'amountUsd':'amountSyp';
@@ -172,6 +172,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    $(to).value=fmt(source==='usd'?value*rate:value/rate,2);
   }else{
    $(to).value='';
+   if(!rate&&!rateLoading)fetchRate();
   }
   calculate();
  }
@@ -209,28 +210,51 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  });
  $('toggleHistory').addEventListener('click',function(){const p=$('historyPanel');p.style.display=p.style.display==='none'?'block':'none';});
  async function fetchRate(){
+  if(rateLoading)return;
+  rateLoading=true;
   const status=$('rateStatus');status.classList.remove('error');status.textContent='جارٍ تحديث سعر الصرف…';
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
-   const res=await fetch('https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=ar',{cache:'no-store',signal:controller.signal});clearTimeout(timer);
-   if(!res.ok)throw new Error('HTTP '+res.status);
-   const data=await res.json();
-   const rows=[...(Array.isArray(data.marketRates)?data.marketRates:[]),...(Array.isArray(data.effectiveRates)?data.effectiveRates:[])];
-   const usd=rows.find(x=>String(x.currency).toUpperCase()==='USD'&&Number(x.mid)>0);
-   if(!usd)throw new Error('لم يصل سعر سوق صالح للدولار');
-   rate=Number(usd.mid);rateUpdated=usd.timestampUtc||data.timestampUtc||null;
+   const urls=[
+    'https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=ar',
+    'https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=en'
+   ];
+   let data=null,lastError=null;
+   for(const url of urls){
+    try{
+     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+     const res=await fetch(url,{cache:'no-store',signal:controller.signal});
+     clearTimeout(timer);
+     if(!res.ok)throw new Error('HTTP '+res.status);
+     data=await res.json();
+     if(data&&typeof data==='object')break;
+     throw new Error('استجابة غير صالحة');
+    }catch(e){lastError=e;data=null;}
+   }
+   if(!data)throw lastError||new Error('تعذر الاتصال بمصدر السعر');
+   const groups=['effectiveRates','marketRates','cbsRates'];
+   let usd=null;
+   for(const key of groups){
+    const arr=Array.isArray(data[key])?data[key]:[];
+    usd=arr.find(x=>String(x.currency||x.Currency||'').toUpperCase()==='USD'&&Number(x.mid??x.Mid??x.sell??x.Sell)>0);
+    if(usd)break;
+   }
+   if(!usd)throw new Error('لم يتم العثور على سعر USD في استجابة المصدر');
+   rate=Number(usd.mid??usd.Mid??usd.sell??usd.Sell);
+   rateUpdated=usd.timestampUtc||usd.TimestampUtc||data.timestampUtc||null;
    $('rateValue').textContent=fmt(rate,2);
-   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt((num($('amountUsd').value)||0)*rate,2);
-   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt((num($('amountSyp').value)||0)/rate,2);
+   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*rate,2);
+   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/rate,2);
    calculate();
    const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
-   status.textContent='سعر السوق الموازية من LiraScope · آخر تحديث: '+when+' · 1 دولار = '+fmt(rate,2)+' ليرة جديدة';
+   status.textContent='سعر السوق من LiraScope · آخر تحديث: '+when+' · 1 دولار = '+fmt(rate,2)+' ليرة جديدة';
    calculate();
   }catch(err){
    status.classList.add('error');
-   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+').':'تعذّر جلب سعر الصرف. الحساب بالليرة متوقف حتى يتوفر سعر موثوق.';
+   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+').':'تعذّر جلب سعر الصرف من LiraScope. الحساب بالليرة متوقف حتى يتوفر سعر موثوق.';
    if(!rate)$('rateValue').textContent='غير متاح';
    calculate();
+  }finally{
+   rateLoading=false;
   }
  }
  load();fetchRate();setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchRate();});
