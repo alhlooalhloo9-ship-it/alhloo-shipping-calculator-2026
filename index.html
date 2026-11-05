@@ -237,13 +237,15 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    if(s.image){im.src=s.image;}else{im.alt='₵';im.style.objectFit='contain';im.style.padding='25px';}
    const info=document.createElement('div');info.className='sinfo';
    const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
-   const details=document.createElement('span');details.textContent=fmt(s.coins,0)+' كوين · ضغطة قصيرة للحاسبة · مطوّلة للتعديل';
+   const details=document.createElement('span');details.textContent=fmt(s.coins,0)+' كوين';
    info.append(title,details);b.append(im,info);
    let pressTimer=null,longPressed=false,pressStartX=0,pressStartY=0;
    const cancelPress=()=>{if(pressTimer!==null){clearTimeout(pressTimer);pressTimer=null;}};
-   b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;longPressed=false;pressStartX=e.clientX;pressStartY=e.clientY;cancelPress();pressTimer=setTimeout(()=>{pressTimer=null;longPressed=true;openQuickEdit(s.id);},750);});
-   b.addEventListener('pointermove',e=>{if(pressTimer!==null&&(Math.abs(e.clientX-pressStartX)>12||Math.abs(e.clientY-pressStartY)>12))cancelPress();});
-   ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,cancelPress));
+   im.style.touchAction='pan-y';
+   im.addEventListener('contextmenu',e=>e.preventDefault());
+   im.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;longPressed=false;pressStartX=e.clientX;pressStartY=e.clientY;cancelPress();pressTimer=setTimeout(()=>{pressTimer=null;longPressed=true;openQuickEdit(s.id);},750);});
+   im.addEventListener('pointermove',e=>{if(pressTimer!==null&&(Math.abs(e.clientX-pressStartX)>12||Math.abs(e.clientY-pressStartY)>12))cancelPress();});
+   ['pointerup','pointercancel','pointerleave'].forEach(ev=>im.addEventListener(ev,cancelPress));
    b.addEventListener('click',e=>{if(longPressed){e.preventDefault();e.stopPropagation();longPressed=false;return;}selectedId=s.id;openCalculator();});
    host.append(b);
   });
