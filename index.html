@@ -98,6 +98,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  <div class="panel-head"><h2>إضافة خدمة شحن</h2><span class="hint">احفظ باقة الكوينزات وأسعارها</span></div>
  <form id="serviceForm">
   <div class="grid">
+   <div class="field"><label for="serviceName">اسم التطبيق أو الخدمة</label><input id="serviceName" type="text" maxlength="60" placeholder="مثلاً TikTok أو تطبيق آخر" required></div>
    <div class="field"><label for="coins">عدد الكوينزات</label><input id="coins" inputmode="decimal" placeholder="مثلاً 1000" required></div>
    <div class="field"><label for="buy">سعر شراء الباقة بالدولار</label><input id="buy" inputmode="decimal" placeholder="مثلاً 8" required></div>
    <div class="field"><label for="sell">سعر بيع الباقة بالدولار</label><input id="sell" inputmode="decimal" placeholder="مثلاً 10" required></div>
@@ -135,13 +136,13 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    const im=document.createElement('img');im.className='thumb';im.alt='صورة الخدمة';
    if(s.image){im.src=s.image;}else{im.alt='₵';im.style.objectFit='contain';im.style.padding='25px';}
    const info=document.createElement('div');info.className='sinfo';
-   const title=document.createElement('strong');title.textContent=fmt(s.coins,0)+' كوين';
-   const details=document.createElement('span');details.textContent='اضغط لفتح الحاسبة';
+   const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
+   const details=document.createElement('span');details.textContent=fmt(s.coins,0)+' كوين · اضغط لفتح الحاسبة';
    info.append(title,details);b.append(im,info);b.addEventListener('click',()=>{selectedId=s.id;openCalculator();});host.append(b);
   });
   $('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();$('saveTransaction').disabled=!getSelected();calculate();
  }
- function openCalculator(){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');clearInputs();$('selectedName').textContent=fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
+ function openCalculator(){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
  function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');clearInputs();window.scrollTo({top:0,behavior:'smooth'});}
  function openSettings(){$('settingsModal').classList.add('open');document.body.classList.add('modal-open');}
  function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');}
@@ -152,11 +153,11 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  $('backHome').addEventListener('click',showHome);
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings();});
  $('serviceForm').addEventListener('submit',async e=>{
-  e.preventDefault();const coins=num($('coins').value),buy=num($('buy').value),sell=num($('sell').value);
-  if(!(coins>0&&buy>=0&&sell>0)){alert('تأكد من إدخال عدد كوينزات وسعر بيع صحيحين، وسعر شراء يساوي صفراً أو أكثر.');return;}
+  e.preventDefault();const name=$('serviceName').value.trim(),coins=num($('coins').value),buy=num($('buy').value),sell=num($('sell').value);
+  if(!name){alert('اكتب اسم التطبيق أو الخدمة أولاً.');$('serviceName').focus();return;}if(!(coins>0&&buy>=0&&sell>0)){alert('تأكد من إدخال عدد كوينزات وسعر بيع صحيحين، وسعر شراء يساوي صفراً أو أكثر.');return;}
   let image='';const file=$('serviceImage').files[0];
   if(file){if(file.size>2*1024*1024){alert('حجم الصورة كبير. اختر صورة أصغر من 2 ميغابايت.');return;}image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=> '');}
-  const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),coins,buy,sell,image};
+  const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,coins,buy,sell,image};
   services.unshift(item);selectedId=item.id;try{save();}catch(err){services.shift();alert('مساحة التخزين غير كافية لحفظ الصورة أو الخدمة. جرّب صورة أصغر.');return;}
   e.target.reset();render();closeSettings();
  });
