@@ -50,6 +50,7 @@ body.modal-open{overflow:hidden}
 .result{padding:13px;border:1px solid var(--line);border-radius:14px;background:#0c1728}.result span{display:block;color:var(--muted);font-size:12px}.result strong{display:block;font-size:20px;margin-top:5px;overflow-wrap:anywhere;direction:ltr;text-align:right}
 .profit-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}.profit-top .result{border-color:#286b59;background:linear-gradient(145deg,#12352f,#102a28)}.profit-top .result strong{color:var(--accent);font-size:22px}
 @media(max-width:560px){.profit-top .result strong{font-size:19px}}
+.history-list{display:grid;gap:9px}.history-item{padding:11px;border:1px solid var(--line);border-radius:12px;background:#0c1728;line-height:1.8;font-size:13px}
 .note{font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0}.status{font-size:12px;color:var(--muted);margin-top:8px}.status.error{color:#ff9ca4}
 footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 @media(max-width:560px){.wrap{padding:17px 12px 35px}header{align-items:flex-start}.rate{min-width:125px;padding:8px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:15px}.results{grid-template-columns:1fr 1fr}.result strong{font-size:17px}}
@@ -75,6 +76,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   <div class="result"><span>الربح بالليرة السورية الجديدة</span><strong id="outProfitSyp">0.00</strong></div>
  </div>
  <div class="grid">
+  <div class="field full"><label for="entryCoins">عدد الكوينزات المشحونة</label><input id="entryCoins" inputmode="decimal" placeholder="أدخل عدد الكوينزات يدوياً" disabled></div>
   <div class="field"><label for="amountUsd">المبلغ بالدولار ($)</label><input id="amountUsd" inputmode="decimal" placeholder="أدخل المبلغ بالدولار" disabled></div>
   <div class="field"><label for="amountSyp">المبلغ بالليرة السورية الجديدة</label><input id="amountSyp" inputmode="decimal" placeholder="أدخل المبلغ بالليرة" disabled></div>
  </div>
@@ -83,7 +85,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   <div class="result"><span>تكلفة الكوينزات بالدولار</span><strong id="outCost">$0.00</strong></div>
   <div class="result"><span>تكلفة الكوينزات بالليرة الجديدة</span><strong id="outCostSyp">0.00</strong></div>
  </div>
- <p class="note">الحساب يعتمد أن سعر الشراء وسعر البيع هما سعر كامل كمية الكوينزات المحددة في الخدمة. الربح تقديري قبل أي عمولات أو رسوم إضافية.</p>
+ <div class="actions"><button type="button" class="primary" id="saveTransaction" disabled>حفظ العملية</button><button type="button" class="secondary" id="toggleHistory">السجلات المحفوظة</button></div><div class="status" id="saveStatus" aria-live="polite"></div><section id="historyPanel" class="panel" style="display:none;margin-top:14px"><div class="panel-head"><h2>السجلات المحفوظة</h2><span class="hint" id="historyCount">0</span></div><div id="historyList" class="history-list"></div></section><p class="note">التكلفة تُحسب تناسبياً حسب عدد الكوينزات المدخل وسعر شراء الباقة. الربح تقديري قبل أي عمولات أو رسوم إضافية.</p>
 
 </section>
  </section>
@@ -118,16 +120,17 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 (function(){
  const $=id=>document.getElementById(id);
  const STORAGE='alhloo_coin_shipping_services_v1';
- let services=[],selectedId=null,mode='usd',rate=null,rateUpdated=null;
+ const HISTORY_STORAGE='alhloo_coin_shipping_history_v1';
+ let services=[],history=[],selectedId=null,mode='usd',rate=null,rateUpdated=null;
  const fmt=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
  const num=v=>{if(typeof v==='number')return v;return Number(String(v??'').trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g,'.').replace(/٬/g,'').replace(/,/g,''));};
- function load(){try{services=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(!Array.isArray(services))services=[];}catch(e){services=[];}if(services.length)selectedId=services[0].id;render();}
+ function load(){try{services=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(!Array.isArray(services))services=[];}catch(e){services=[];}try{history=JSON.parse(localStorage.getItem(HISTORY_STORAGE)||'[]');if(!Array.isArray(history))history=[];}catch(e){history=[];}if(services.length)selectedId=services[0].id;render();renderHistory();}
  function save(){localStorage.setItem(STORAGE,JSON.stringify(services));}
- function clearInputs(){$('amountUsd').value='';$('amountSyp').value='';}
+ function clearInputs(){$('entryCoins').value='';$('amountUsd').value='';$('amountSyp').value='';$('saveStatus').textContent='';}
  function render(){
   $('serviceCount').textContent=services.length;
   const host=$('servicesList');host.innerHTML='';
-  if(!services.length){host.innerHTML='<div class="home-empty">ما في خدمات مضافة حالياً.<br>افتح الإعدادات لإضافة أول خدمة.</div>';selectedId=null;$('amountUsd').disabled=true;$('amountSyp').disabled=true;calculate();return;}
+  if(!services.length){host.innerHTML='<div class="home-empty">ما في خدمات مضافة حالياً.<br>افتح الإعدادات لإضافة أول خدمة.</div>';selectedId=null;$('entryCoins').disabled=true;$('amountUsd').disabled=true;$('amountSyp').disabled=true;$('saveTransaction').disabled=true;calculate();return;}
   services.forEach(s=>{
    const b=document.createElement('button');b.type='button';b.className='service tile';
    const im=document.createElement('img');im.className='thumb';im.alt='صورة الخدمة';
@@ -137,7 +140,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    const details=document.createElement('span');details.textContent='اضغط لفتح الحاسبة';
    info.append(title,details);b.append(im,info);b.addEventListener('click',()=>{selectedId=s.id;openCalculator();});host.append(b);
   });
-  $('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();calculate();
+  $('entryCoins').disabled=!getSelected();$('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();$('saveTransaction').disabled=!getSelected();calculate();
  }
  function openCalculator(){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');clearInputs();$('selectedName').textContent=fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
  function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');clearInputs();window.scrollTo({top:0,behavior:'smooth'});}
@@ -159,16 +162,37 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   e.target.reset();render();closeSettings();
  });
  let activeInput='usd';
+ $('entryCoins').addEventListener('input',calculate);
  $('amountUsd').addEventListener('input',()=>{activeInput='usd';if(rate>0){const v=num($('amountUsd').value);$('amountSyp').value=$('amountUsd').value.trim()&&v>=0?fmt(v*rate,2):'';}calculate();});
  $('amountSyp').addEventListener('input',()=>{activeInput='syp';if(rate>0){const v=num($('amountSyp').value);$('amountUsd').value=$('amountSyp').value.trim()&&v>=0?fmt(v/rate,2):'';}calculate();});
  function calculate(){
-  const s=getSelected();let usd=0,syp=0,coins=0,cost=0,profit=0;
+  const s=getSelected();let usd=0,syp=0,coins=num($('entryCoins').value)||0,cost=0,profit=0;
   if(rate>0){if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*rate;}else{syp=num($('amountSyp').value)||0;usd=syp/rate;}}
   else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
-  if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
+  if(s&&coins>0){cost=coins/s.coins*s.buy;profit=usd-cost;}
   $('outCoins').textContent=fmt(coins,2);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
   $('outProfitUsd').textContent='$'+fmt(profit);$('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
  }
+ function renderHistory(){
+  const host=$('historyList');host.innerHTML='';$('historyCount').textContent=String(history.length);
+  if(!history.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في عمليات محفوظة.';host.append(e);return;}
+  history.forEach(function(x){
+   const card=document.createElement('div');card.className='history-item';
+   const a=document.createElement('div');a.textContent='عدد الكوينزات: '+fmt(x.coins,2);card.append(a);
+   const b=document.createElement('div');b.textContent='المبلغ بالدولار: '+fmt(x.usd,2);card.append(b);
+   const d=document.createElement('div');d.textContent='المبلغ بالليرة السورية الجديدة: '+fmt(x.syp,2);card.append(d);
+   const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);host.append(card);
+  });
+ }
+ $('saveTransaction').addEventListener('click',function(){
+  const s=getSelected(),coins=num($('entryCoins').value),usd=num($('amountUsd').value),syp=num($('amountSyp').value);
+  if(!s||!(coins>0)||!(usd>0)||!(syp>0)){$('saveStatus').textContent='أدخل عدد الكوينزات والمبلغين بشكل صحيح قبل الحفظ.';return;}
+  const record={serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,savedAt:new Date().toISOString()};
+  const next=history.slice();next.unshift(record);
+  try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));history=next;renderHistory();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
+  catch(err){$('saveStatus').textContent='تعذّر الحفظ؛ مساحة التخزين غير كافية.';}
+ });
+ $('toggleHistory').addEventListener('click',function(){const p=$('historyPanel');p.style.display=p.style.display==='none'?'block':'none';});
  async function fetchRate(){
   const status=$('rateStatus');status.classList.remove('error');status.textContent='جارٍ تحديث سعر الصرف…';
   try{
