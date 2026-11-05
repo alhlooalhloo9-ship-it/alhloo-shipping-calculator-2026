@@ -241,11 +241,13 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    info.append(title,details);b.append(im,info);
    let pressTimer=null,longPressed=false,pressStartX=0,pressStartY=0;
    const cancelPress=()=>{if(pressTimer!==null){clearTimeout(pressTimer);pressTimer=null;}};
-   im.style.touchAction='pan-y';
+   im.style.touchAction='none';
+   im.draggable=false;
    im.addEventListener('contextmenu',e=>e.preventDefault());
-   im.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;longPressed=false;pressStartX=e.clientX;pressStartY=e.clientY;cancelPress();pressTimer=setTimeout(()=>{pressTimer=null;longPressed=true;openQuickEdit(s.id);},750);});
-   im.addEventListener('pointermove',e=>{if(pressTimer!==null&&(Math.abs(e.clientX-pressStartX)>12||Math.abs(e.clientY-pressStartY)>12))cancelPress();});
-   ['pointerup','pointercancel','pointerleave'].forEach(ev=>im.addEventListener(ev,cancelPress));
+   im.addEventListener('dragstart',e=>e.preventDefault());
+   im.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;longPressed=false;pressStartX=e.clientX;pressStartY=e.clientY;cancelPress();try{im.setPointerCapture(e.pointerId);}catch(err){}pressTimer=setTimeout(()=>{pressTimer=null;longPressed=true;openQuickEdit(s.id);},650);});
+   im.addEventListener('pointermove',e=>{if(pressTimer!==null&&(Math.abs(e.clientX-pressStartX)>14||Math.abs(e.clientY-pressStartY)>14))cancelPress();});
+   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>im.addEventListener(ev,cancelPress));
    b.addEventListener('click',e=>{if(longPressed){e.preventDefault();e.stopPropagation();longPressed=false;return;}selectedId=s.id;openCalculator();});
    host.append(b);
   });
@@ -279,21 +281,21 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  function openCalculator(){if($('settingsModal').classList.contains('open'))closeSettings();$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');window.history.pushState({appView:'calculator'},'','#calculator');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();saveUiState();window.scrollTo({top:0,behavior:'smooth'});}
  function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');saveUiState({view:'home'});window.scrollTo({top:0,behavior:'smooth'});}
  function showSettingsMenu(){ $('settingsMenu').style.display='grid'; document.querySelectorAll('.settings-page').forEach(p=>p.classList.remove('active')); $('settingsBack').style.display='none'; $('settingsTitle').textContent='إعدادات التطبيق'; }
- function openSettingsPage(name){ $('settingsMenu').style.display='none'; document.querySelectorAll('.settings-page').forEach(p=>p.classList.toggle('active',p.id==='settingsPage-'+name)); $('settingsBack').style.display='inline-block'; const titles={privacy:'الخصوصية',services:'إدارة الخدمات',history:'الشحنات والإحصائيات',exchange:'سعر الصرف'}; $('settingsTitle').textContent=titles[name]||'الإعدادات'; if(name==='history')renderHistory(); }
- function openSettings(){if(!$('settingsModal').classList.contains('open'))window.history.pushState({appView:'settings'},'','#settings');$('hideProfitsToggle').checked=hideProfits;$('hideCostsToggle').checked=hideCosts;showSettingsMenu();$('settingsModal').classList.add('open');document.body.classList.add('modal-open');saveUiState({modal:'settings'});}
+ function openSettingsPage(name){window.history.pushState({appView:'settings',settingsPage:name},'','#settings-'+name);$('settingsMenu').style.display='none';document.querySelectorAll('.settings-page').forEach(p=>p.classList.toggle('active',p.id==='settingsPage-'+name));$('settingsBack').style.display='inline-block';const titles={privacy:'الخصوصية',services:'إدارة الخدمات',history:'الشحنات والإحصائيات',exchange:'سعر الصرف'};$('settingsTitle').textContent=titles[name]||'الإعدادات';if(name==='history')renderHistory();}
+ function openSettings(){if(!$('settingsModal').classList.contains('open'))window.history.pushState({appView:'settings',settingsPage:'menu'},'','#settings');$('hideProfitsToggle').checked=hideProfits;$('hideCostsToggle').checked=hideCosts;showSettingsMenu();$('settingsModal').classList.add('open');document.body.classList.add('modal-open');saveUiState({modal:'settings'});}
  $('hideProfitsToggle').addEventListener('change',()=>{hideProfits=$('hideProfitsToggle').checked;try{localStorage.setItem(HIDE_PROFITS_STORAGE,hideProfits?'1':'0');}catch(e){}calculate();renderHistory();});
  $('hideCostsToggle').addEventListener('change',()=>{hideCosts=$('hideCostsToggle').checked;try{localStorage.setItem(HIDE_COSTS_STORAGE,hideCosts?'1':'0');}catch(e){}calculate();renderHistory();});
- function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');saveUiState({modal:null});}
+ function closeSettings(fromPopstate=false){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');saveUiState({modal:null});if(!fromPopstate&&window.history.state&&window.history.state.appView==='settings')window.history.back();}
  function getSelected(){return services.find(s=>s.id===selectedId)||null;}
  $('settingsBtn').addEventListener('click',openSettings);
- $('settingsBack').addEventListener('click',showSettingsMenu);
+ $('settingsBack').addEventListener('click',()=>{if(window.history.state&&window.history.state.appView==='settings'&&window.history.state.settingsPage!=='menu')window.history.back();else showSettingsMenu();});
  document.querySelectorAll('[data-settings-page]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsPage)));
  $('closeSettings').addEventListener('click',closeSettings);
  $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
  $('backHome').addEventListener('click',()=>{if(location.hash==='#calculator'||location.hash==='#settings')window.history.back();else showHome();});
  const initialUi=readUiState();const initialView=initialUi&&initialUi.view==='calculator'&&services.some(s=>String(s.id)===String(initialUi.selectedId))?'calculator':'home';
  window.history.replaceState({appView:initialView},'',initialView==='calculator'?'#calculator':'#home');
- window.addEventListener('popstate',e=>{if($('settingsModal').classList.contains('open')){closeSettings();return;}if(e.state&&e.state.appView==='calculator'){if(getSelected()){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');saveUiState({view:'calculator'});}else showHome();}else showHome();});
+ window.addEventListener('popstate',e=>{if($('settingsModal').classList.contains('open')){const activeSettingsPage=document.querySelector('.settings-page.active');if(activeSettingsPage){showSettingsMenu();return;}closeSettings(true);return;}if(e.state&&e.state.appView==='calculator'){if(getSelected()){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');saveUiState({view:'calculator'});}else showHome();}else showHome();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settingsModal').classList.contains('open'))window.history.back();});
  $('serviceForm').addEventListener('submit',async e=>{
   e.preventDefault();
