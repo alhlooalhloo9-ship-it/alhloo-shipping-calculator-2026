@@ -84,7 +84,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   <div class="result"><span>تكلفة الكوينزات بالدولار</span><strong id="outCost">$0.00</strong></div>
   <div class="result"><span>تكلفة الكوينزات بالليرة الجديدة</span><strong id="outCostSyp">0.00</strong></div>
  </div>
- <div class="actions"><button type="button" class="primary" id="saveTransaction" disabled>حفظ العملية</button><button type="button" class="secondary" id="toggleHistory">السجلات المحفوظة</button></div><div class="status" id="saveStatus" aria-live="polite"></div><section id="historyPanel" class="panel" style="display:none;margin-top:14px"><div class="panel-head"><h2>السجلات المحفوظة</h2><span class="hint" id="historyCount">0</span></div><div id="historyList" class="history-list"></div></section><p class="note">التكلفة تُحسب تناسبياً حسب عدد الكوينزات المدخل وسعر شراء الباقة. الربح تقديري قبل أي عمولات أو رسوم إضافية.</p>
+ <div class="actions"><button type="button" class="primary" id="saveTransaction" disabled>حفظ العملية</button></div><div class="status" id="saveStatus" aria-live="polite"></div><p class="note">التكلفة تُحسب تناسبياً حسب عدد الكوينزات المدخل وسعر شراء الباقة. الشحنات المحفوظة وإحصاءاتها ضمن الإعدادات.</p>
 
 </section>
  </section>
@@ -110,6 +110,12 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 
 
 <section class="panel" style="margin-top:17px"><div class="panel-head"><h2>إدارة التطبيقات والخدمات</h2></div><div id="manageServicesList" class="history-list"></div></section>
+  <section class="panel" style="margin-top:17px">
+   <div class="panel-head"><h2>الشحنات المحفوظة والإحصائيات</h2><span class="hint" id="historyCount">0 عملية</span></div>
+   <div class="field"><label for="historyPeriod">الفترة المطلوبة</label><select id="historyPeriod"><option value="day">اليوم</option><option value="week">هذا الأسبوع</option><option value="month">هذا الشهر</option></select></div>
+   <div class="results" style="margin-top:12px"><div class="result"><span>رأس المال بالدولار</span><strong id="historyCapitalUsd">$0.00</strong></div><div class="result"><span>إجمالي الربح بالدولار</span><strong id="historyProfitUsd">$0.00</strong></div><div class="result"><span>رأس المال بالليرة الجديدة</span><strong id="historyCapitalSyp">—</strong></div><div class="result"><span>إجمالي الربح بالليرة الجديدة</span><strong id="historyProfitSyp">—</strong></div></div>
+   <div id="historyList" class="history-list" style="margin-top:12px"></div><div class="actions"><button type="button" class="danger small" id="deleteAllHistory">حذف كل الشحنات المحفوظة</button></div><p class="note">الأسبوع محسوب من الاثنين إلى الأحد. رأس المال هو مجموع تكلفة الشحنات، والربح هو مجموع الأرباح المسجلة.</p>
+  </section>
   <section class="panel" style="margin-top:17px">
    <div class="panel-head"><h2>سعر الصرف التلقائي</h2></div>
    <div class="rate" style="text-align:right"><strong id="rateValue">—</strong><small>ليرة سورية جديدة لكل دولار</small></div>
@@ -155,16 +161,18 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   });
   $('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();$('saveTransaction').disabled=!getSelected();renderManageServices();calculate();
  }
- function openCalculator(){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
+ function openCalculator(){if($('settingsModal').classList.contains('open'))closeSettings();$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');history.pushState({appView:'calculator'},'','#calculator');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
  function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');clearInputs();window.scrollTo({top:0,behavior:'smooth'});}
- function openSettings(){$('settingsModal').classList.add('open');document.body.classList.add('modal-open');}
+ function openSettings(){if(!$('settingsModal').classList.contains('open'))history.pushState({appView:'settings'},'','#settings');$('settingsModal').classList.add('open');document.body.classList.add('modal-open');renderHistory();}
  function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');}
  function getSelected(){return services.find(s=>s.id===selectedId)||null;}
  $('settingsBtn').addEventListener('click',openSettings);
  $('closeSettings').addEventListener('click',closeSettings);
  $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
- $('backHome').addEventListener('click',showHome);
- document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings();});
+ $('backHome').addEventListener('click',()=>{showHome();if(location.hash==='#calculator')history.back();});
+ history.replaceState({appView:'home'},'','#home');
+ window.addEventListener('popstate',()=>{if($('settingsModal').classList.contains('open'))closeSettings();else if($('calculatorScreen').classList.contains('active'))showHome();else history.pushState({appView:'home'},'','#home');});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settingsModal').classList.contains('open'))history.back();});
  $('serviceForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('serviceName').value.trim(),coins=num($('coins').value),buy=num($('buy').value),sell=num($('sell').value);
@@ -203,24 +211,22 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   $('outCoins').textContent=fmt(coins,2);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
   $('outProfitUsd').textContent='$'+fmt(profit);$('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
  }
+ function periodStart(period,now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(period==='month')return new Date(now.getFullYear(),now.getMonth(),1);if(period==='week'){const offset=(d.getDay()+6)%7;d.setDate(d.getDate()-offset);}return d;}
  function renderHistory(){
-  const host=$('historyList');host.innerHTML='';$('historyCount').textContent=String(history.length);
-  if(!history.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في عمليات محفوظة.';host.append(e);return;}
-  history.forEach(function(x){
-   const card=document.createElement('div');card.className='history-item';
-   const a=document.createElement('div');a.textContent='عدد الكوينزات: '+fmt(x.coins,2);card.append(a);
-   const b=document.createElement('div');b.textContent='المبلغ بالدولار: '+fmt(x.usd,2);card.append(b);
-   const d=document.createElement('div');d.textContent='المبلغ بالليرة السورية الجديدة: '+fmt(x.syp,2);card.append(d);
-   if(Number.isFinite(Number(x.costUsd))){const co=document.createElement('div');co.textContent='التكلفة بالدولار: '+fmt(x.costUsd,2);card.append(co);}
-   if(Number.isFinite(Number(x.profitUsd))){const pr=document.createElement('div');pr.textContent='الربح بالدولار: '+fmt(x.profitUsd,2);card.append(pr);}
-   const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);host.append(card);
-  });
+  const host=$('historyList');if(!host)return;host.innerHTML='';const period=$('historyPeriod')?$('historyPeriod').value:'day';const start=periodStart(period,new Date());
+  const selected=history.filter(x=>{const d=new Date(x.savedAt);return Number.isFinite(d.getTime())&&d>=start;});
+  const capital=selected.reduce((n,x)=>n+Math.max(0,Number(x.costUsd)||0),0);const profit=selected.reduce((n,x)=>n+(Number(x.profitUsd)||0),0);
+  $('historyCount').textContent=selected.length+' عملية';$('historyCapitalUsd').textContent='$'+fmt(capital);$('historyProfitUsd').textContent='$'+fmt(profit);$('historyCapitalSyp').textContent=rate>0?fmt(capital*rate):'—';$('historyProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
+  if(!selected.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في شحنات محفوظة ضمن هالفترة.';host.append(e);return;}
+  selected.forEach(x=>{const card=document.createElement('div');card.className='history-item';const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,2)+' كوين';card.append(title);const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2)+' · رأس المال: $'+fmt(x.costUsd,2);card.append(a);const b=document.createElement('div');b.textContent='الربح: $'+fmt(x.profitUsd,2);card.append(b);const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=history.filter(y=>y!==x);try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));history=next;renderHistory();}catch(e){alert('تعذر حذف الشحنة.');}});card.append(del);host.append(card);});
  }
+ $('historyPeriod').addEventListener('change',renderHistory);
+ $('deleteAllHistory').addEventListener('click',()=>{if(!history.length)return;if(!confirm('متأكد من حذف جميع الشحنات المحفوظة نهائياً؟'))return;try{localStorage.setItem(HISTORY_STORAGE,'[]');history=[];renderHistory();}catch(e){alert('تعذر حذف السجلات.');}});
  $('saveTransaction').addEventListener('click',function(){
   const s=getSelected(),usd=num($('amountUsd').value),syp=num($('amountSyp').value),coins=s&&usd>0?usd/s.sell*s.coins:0;
   if(!s||!(usd>0)||!(coins>0)||!(syp>0)){$('saveStatus').textContent='أدخل المبلغ بالدولار وتأكد من توفر قيمة الليرة قبل الحفظ.';return;}
   const cost=coins/s.coins*s.buy,profit=usd-cost;
-  const record={serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,costUsd:cost,profitUsd:profit,savedAt:new Date().toISOString()};
+  const record={serviceName:s.name||'شحنة',serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,costUsd:cost,profitUsd:profit,savedAt:new Date().toISOString()};
   const next=history.slice();next.unshift(record);
   try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));history=next;renderHistory();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
   catch(err){$('saveStatus').textContent='تعذّر الحفظ؛ مساحة التخزين غير كافية.';}
@@ -246,7 +252,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    $('rateValue').textContent=fmt(rate,2);
    if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*rate,2);
    else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/rate,2);
-   calculate();
+   calculate();renderHistory();
    const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
    status.textContent='سعر السوق من LiraScope · آخر تحديث: '+when+' · 1 دولار = '+fmt(rate,2)+' ليرة جديدة';
   }catch(err){
