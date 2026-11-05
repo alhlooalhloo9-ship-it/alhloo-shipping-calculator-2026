@@ -25,6 +25,22 @@ button{border:0;border-radius:12px;min-height:44px;padding:10px 16px;font:inheri
 .primary{background:linear-gradient(135deg,#66e0bd,#38b99d);color:#06251e}.secondary{background:#233650;color:#e8f0fa;border:1px solid #3a506d}.danger{background:#3a202b;color:#ffb1b6;border:1px solid #65333e}.small{min-height:34px;padding:6px 10px;font-size:12px}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
 .services{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.icon-btn{width:44px;height:44px;padding:0;background:#1b2b42;border:1px solid #354b68;color:#eaf2fc;font-size:21px;display:grid;place-items:center}
+.screen{display:none}.screen.active{display:block}
+.home-title{display:flex;align-items:center;justify-content:space-between;margin:24px 2px 14px}
+.home-title h2{font-size:19px}.count{font-size:12px;color:var(--muted)}
+.services.home-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
+.service.tile{min-height:150px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;padding:13px;gap:9px;background:linear-gradient(155deg,#172942,#0e192a)}
+.service.tile .thumb{width:100%;height:90px;object-fit:contain;background:#1b2b42}
+.service.tile .sinfo{width:100%}.service.tile .sinfo strong{font-size:15px}.service.tile .sinfo span{font-size:11px}
+.back-row{display:flex;align-items:center;gap:10px;margin:10px 0 16px}
+.modal-backdrop{position:fixed;inset:0;background:#030914d9;z-index:20;display:none;align-items:center;justify-content:center;padding:14px}
+.modal-backdrop.open{display:flex}
+.modal{width:min(620px,100%);max-height:90vh;overflow:auto;background:#111e31;border:1px solid #344963;border-radius:20px;padding:18px;box-shadow:0 25px 90px #0009}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.modal .panel{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.home-empty{padding:30px 18px;text-align:center;color:var(--muted);border:1px dashed #3b4e68;border-radius:16px;line-height:1.8}
+body.modal-open{overflow:hidden}
 .service{border:1px solid var(--line);background:#0d192b;border-radius:15px;padding:12px;display:flex;gap:11px;align-items:center;cursor:pointer;text-align:right;min-width:0}
 .service.active{border-color:var(--accent);background:#12312f;box-shadow:inset 0 0 0 1px #57d6b155}
 .thumb{width:54px;height:54px;border-radius:12px;background:#233650;object-fit:cover;flex:none;display:grid;place-items:center;color:#91a5be;font-size:22px}
@@ -41,30 +57,18 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 <body>
 <div class="wrap">
 <header>
- <div class="brand"><div class="logo">₵</div><div><h1>حاسبة شحن الكوينزات</h1><div class="sub">احسب قيمة الشحن والكوينزات والربح مباشرة</div></div></div>
- <div class="rate"><strong id="rateValue">—</strong><small>ليرة جديدة / دولار</small></div>
+ <div class="brand"><div class="logo">₵</div><div><h1>شحن الكوينزات</h1><div class="sub">اختر الخدمة التي تريد شحنها</div></div></div>
+ <button type="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات" title="الإعدادات">⚙</button>
 </header>
-
+<main>
+ <section id="homeScreen" class="screen active">
+  <div class="home-title"><h2>التطبيقات والخدمات</h2><span class="count" id="serviceCount">0</span></div>
+  <div class="services home-grid" id="servicesList"><div class="empty">ما في خدمات مضافة حالياً.</div></div>
+ </section>
+ <section id="calculatorScreen" class="screen">
+  <div class="back-row"><button type="button" class="secondary small" id="backHome">← رجوع</button><strong id="selectedName">الخدمة المختارة</strong></div>
 <section class="panel">
- <div class="panel-head"><h2>إضافة خدمة شحن</h2><span class="hint">احفظ باقة الكوينزات وأسعارها</span></div>
- <form id="serviceForm">
-  <div class="grid">
-   <div class="field"><label for="coins">عدد الكوينزات</label><input id="coins" inputmode="decimal" placeholder="مثلاً 1000" required></div>
-   <div class="field"><label for="buy">سعر شراء الباقة بالدولار</label><input id="buy" inputmode="decimal" placeholder="مثلاً 8" required></div>
-   <div class="field"><label for="sell">سعر بيع الباقة بالدولار</label><input id="sell" inputmode="decimal" placeholder="مثلاً 10" required></div>
-   <div class="field"><label for="serviceImage">صورة الخدمة (اختياري)</label><input id="serviceImage" type="file" accept="image/*"></div>
-  </div>
-  <div class="actions"><button class="primary" type="submit">حفظ الخدمة</button><button class="secondary" type="reset">مسح الحقول</button></div>
- </form>
-</section>
-
-<section class="panel">
- <div class="panel-head"><h2>خدماتي المحفوظة</h2><span class="hint" id="serviceCount">0 خدمات</span></div>
- <div class="services" id="servicesList"><div class="empty">أضف أول باقة لتبدأ الحساب.</div></div>
-</section>
-
-<section class="panel">
- <div class="panel-head"><h2>حاسبة الشحن</h2><span class="hint" id="selectedName">اختر خدمة أولاً</span></div>
+ <div class="panel-head"><h2>حاسبة الشحن</h2></div>
  <div class="segment" role="group" aria-label="نوع المبلغ">
   <button type="button" id="usdMode" class="active">المبلغ بالدولار</button>
   <button type="button" id="sypMode">المبلغ بالليرة السورية</button>
@@ -78,11 +82,37 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   <div class="result profit" style="grid-column:1/-1"><span>الربح المتوقع</span><strong id="outProfit">$0.00</strong></div>
  </div>
  <p class="note">الحساب يعتمد أن سعر الشراء وسعر البيع هما سعر كامل كمية الكوينزات المحددة في الخدمة. الربح تقديري قبل أي عمولات أو رسوم إضافية.</p>
- <div class="status" id="rateStatus">جارٍ جلب سعر الصرف…</div>
+
 </section>
-<footer>تُحفظ الخدمات على هذا الجهاز والمتصفح فقط. لا ترفع صورك أو بياناتك إلى خادم.</footer>
+ </section>
+</main>
+<footer>تُحفظ الخدمات على هذا الجهاز والمتصفح فقط.</footer>
 </div>
-<script>
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+ <div class="modal">
+  <div class="modal-head"><h2 id="settingsTitle">إعدادات التطبيق</h2><button type="button" class="icon-btn" id="closeSettings" aria-label="إغلاق">×</button></div>
+  <section class="panel">
+ <div class="panel-head"><h2>إضافة خدمة شحن</h2><span class="hint">احفظ باقة الكوينزات وأسعارها</span></div>
+ <form id="serviceForm">
+  <div class="grid">
+   <div class="field"><label for="coins">عدد الكوينزات</label><input id="coins" inputmode="decimal" placeholder="مثلاً 1000" required></div>
+   <div class="field"><label for="buy">سعر شراء الباقة بالدولار</label><input id="buy" inputmode="decimal" placeholder="مثلاً 8" required></div>
+   <div class="field"><label for="sell">سعر بيع الباقة بالدولار</label><input id="sell" inputmode="decimal" placeholder="مثلاً 10" required></div>
+   <div class="field"><label for="serviceImage">صورة الخدمة (اختياري)</label><input id="serviceImage" type="file" accept="image/*"></div>
+  </div>
+  <div class="actions"><button class="primary" type="submit">حفظ الخدمة</button><button class="secondary" type="reset">مسح الحقول</button></div>
+ </form>
+</section>
+
+
+  <section class="panel" style="margin-top:17px">
+   <div class="panel-head"><h2>سعر الصرف التلقائي</h2></div>
+   <div class="rate" style="text-align:right"><strong id="rateValue">—</strong><small>ليرة سورية جديدة لكل دولار</small></div>
+   <div class="status" id="rateStatus">جارٍ جلب سعر الصرف…</div>
+  </section>
+  <p class="note">الخدمات المحفوظة بتظهر على الشاشة الرئيسية. بيانات الخدمات والصور محفوظة محلياً على هالجهاز والمتصفح.</p>
+ </div>
+</div><script>
 (function(){
  const $=id=>document.getElementById(id);
  const STORAGE='alhloo_coin_shipping_services_v1';
@@ -92,20 +122,30 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  function load(){try{services=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(!Array.isArray(services))services=[];}catch(e){services=[];}if(services.length)selectedId=services[0].id;render();}
  function save(){localStorage.setItem(STORAGE,JSON.stringify(services));}
  function render(){
-  $('serviceCount').textContent=services.length+' خدمات';
+  $('serviceCount').textContent=services.length;
   const host=$('servicesList');host.innerHTML='';
-  if(!services.length){host.innerHTML='<div class="empty">ما في خدمات محفوظة حالياً. أضف باقة من النموذج بالأعلى.</div>';selectedId=null;$('selectedName').textContent='اختر خدمة أولاً';$('amount').disabled=true;calculate();return;}
+  if(!services.length){host.innerHTML='<div class="home-empty">ما في خدمات مضافة حالياً.<br>افتح الإعدادات لإضافة أول خدمة.</div>';selectedId=null;$('amount').disabled=true;calculate();return;}
   services.forEach(s=>{
-   const b=document.createElement('button');b.type='button';b.className='service'+(s.id===selectedId?' active':'');
-   const im=document.createElement('img');im.className='thumb';im.alt='';if(s.image){im.src=s.image;}else{im.style.display='grid';im.alt='₵';}
+   const b=document.createElement('button');b.type='button';b.className='service tile';
+   const im=document.createElement('img');im.className='thumb';im.alt='صورة الخدمة';
+   if(s.image){im.src=s.image;}else{im.alt='₵';im.style.objectFit='contain';im.style.padding='25px';}
    const info=document.createElement('div');info.className='sinfo';
    const title=document.createElement('strong');title.textContent=fmt(s.coins,0)+' كوين';
-   const details=document.createElement('span');details.textContent='شراء $'+fmt(s.buy)+' · بيع $'+fmt(s.sell);
-   info.append(title,details);b.append(im,info);b.addEventListener('click',()=>{selectedId=s.id;render();});host.append(b);
+   const details=document.createElement('span');details.textContent='اضغط لفتح الحاسبة';
+   info.append(title,details);b.append(im,info);b.addEventListener('click',()=>{selectedId=s.id;openCalculator();});host.append(b);
   });
-  const selected=getSelected();$('selectedName').textContent=selected?fmt(selected.coins,0)+' كوين':'اختر خدمة أولاً';$('amount').disabled=!selected;calculate();
+  $('amount').disabled=!getSelected();calculate();
  }
+ function openCalculator(){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');$('amount').value='';$('selectedName').textContent=fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
+ function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');$('amount').value='';window.scrollTo({top:0,behavior:'smooth'});}
+ function openSettings(){$('settingsModal').classList.add('open');document.body.classList.add('modal-open');}
+ function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');}
  function getSelected(){return services.find(s=>s.id===selectedId)||null;}
+ $('settingsBtn').addEventListener('click',openSettings);
+ $('closeSettings').addEventListener('click',closeSettings);
+ $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
+ $('backHome').addEventListener('click',showHome);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettings();});
  $('serviceForm').addEventListener('submit',async e=>{
   e.preventDefault();const coins=num($('coins').value),buy=num($('buy').value),sell=num($('sell').value);
   if(!(coins>0&&buy>=0&&sell>0)){alert('تأكد من إدخال عدد كوينزات وسعر بيع صحيحين، وسعر شراء يساوي صفراً أو أكثر.');return;}
@@ -113,7 +153,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   if(file){if(file.size>2*1024*1024){alert('حجم الصورة كبير. اختر صورة أصغر من 2 ميغابايت.');return;}image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=> '');}
   const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),coins,buy,sell,image};
   services.unshift(item);selectedId=item.id;try{save();}catch(err){services.shift();alert('مساحة التخزين غير كافية لحفظ الصورة أو الخدمة. جرّب صورة أصغر.');return;}
-  e.target.reset();render();
+  e.target.reset();render();closeSettings();
  });
  $('usdMode').addEventListener('click',()=>setMode('usd'));$('sypMode').addEventListener('click',()=>setMode('syp'));
  function setMode(m){mode=m;$('usdMode').classList.toggle('active',m==='usd');$('sypMode').classList.toggle('active',m==='syp');$('amountLabel').textContent=m==='usd'?'المبلغ بالدولار':'المبلغ بالليرة السورية الجديدة';$('amount').placeholder=m==='usd'?'أدخل المبلغ بالدولار':'أدخل المبلغ بالليرة الجديدة';$('amount').value='';calculate();}
