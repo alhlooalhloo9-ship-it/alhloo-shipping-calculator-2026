@@ -52,7 +52,7 @@ body.modal-open{overflow:hidden}
 .profit-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}.profit-top .result{border-color:#286b59;background:linear-gradient(145deg,#12352f,#102a28)}.profit-top .result strong{color:var(--accent);font-size:22px}
 @media(max-width:560px){.profit-top .result strong{font-size:19px}}
 .history-list{display:grid;gap:9px}.history-item{padding:11px;border:1px solid var(--line);border-radius:12px;background:#0c1728;line-height:1.8;font-size:13px}
-.note{font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0}.status{font-size:12px;color:var(--muted);margin-top:8px}.status.error{color:#ff9ca4}
+.note{font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0}.status{font-size:12px;color:var(--muted);margin-top:8px}.status.error{color:#ff9ca4}.privacy-setting{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #344761;border-radius:12px;background:#0c1728}.privacy-setting input{width:20px;min-height:20px;accent-color:var(--accent)}.privacy-setting label{flex:1;cursor:pointer}.profit-hidden{letter-spacing:3px;color:var(--muted)!important}
 footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 @media(max-width:560px){.wrap{padding:17px 12px 35px}header{align-items:flex-start}.rate{min-width:125px;padding:8px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:15px}.results{grid-template-columns:1fr 1fr}.result strong{font-size:17px}}
 
@@ -107,6 +107,11 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  <div class="modal">
   <div class="modal-head"><h2 id="settingsTitle">إعدادات التطبيق</h2><button type="button" class="icon-btn" id="closeSettings" aria-label="إغلاق">×</button></div>
   <section class="panel">
+   <div class="panel-head"><h2>الخصوصية</h2><span class="hint">إخفاء مبالغ الأرباح عن الأنظار</span></div>
+   <div class="privacy-setting"><input type="checkbox" id="hideProfitsToggle"><label for="hideProfitsToggle">إخفاء الأرباح</label></div>
+   <p class="note">عند التفعيل تُخفى مبالغ الأرباح في الحاسبة والإحصائيات وسجل الشحنات، دون تغيير الحسابات أو البيانات المحفوظة.</p>
+  </section>
+  <section class="panel">
  <div class="panel-head"><h2>إضافة خدمة شحن</h2><span class="hint">احفظ باقة الكوينزات وأسعارها</span></div>
  <form id="serviceForm">
   <div class="grid">
@@ -141,6 +146,8 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  const STORAGE='alhloo_coin_shipping_services_v1';
  const HISTORY_STORAGE='alhloo_coin_shipping_history_v1';
  let services=[],transactions=[],selectedId=null,mode='usd',rate=null,rateUpdated=null,rateSource=null,editingServiceId=null;
+ const HIDE_PROFITS_STORAGE='alhloo_coin_shipping_hide_profits_v1';
+ let hideProfits=localStorage.getItem(HIDE_PROFITS_STORAGE)==='1';
  const EXCHANGE_MARGIN=0.01;
  const effectiveRate=()=>rate>0?rate*(1+EXCHANGE_MARGIN):null;
  let cloudReady=false,cloudBusy=false,cloudQueued=false;
@@ -190,7 +197,8 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  }
  function openCalculator(){if($('settingsModal').classList.contains('open'))closeSettings();$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');window.history.pushState({appView:'calculator'},'','#calculator');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
  function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');clearInputs();window.scrollTo({top:0,behavior:'smooth'});}
- function openSettings(){if(!$('settingsModal').classList.contains('open'))window.history.pushState({appView:'settings'},'','#settings');$('settingsModal').classList.add('open');document.body.classList.add('modal-open');renderHistory();}
+ function openSettings(){if(!$('settingsModal').classList.contains('open'))window.history.pushState({appView:'settings'},'','#settings');$('hideProfitsToggle').checked=hideProfits;$('settingsModal').classList.add('open');document.body.classList.add('modal-open');renderHistory();}
+ $('hideProfitsToggle').addEventListener('change',()=>{hideProfits=$('hideProfitsToggle').checked;try{localStorage.setItem(HIDE_PROFITS_STORAGE,hideProfits?'1':'0');}catch(e){}calculate();renderHistory();});
  function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');}
  function getSelected(){return services.find(s=>s.id===selectedId)||null;}
  $('settingsBtn').addEventListener('click',openSettings);
@@ -239,16 +247,16 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
   if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
   $('outCoins').textContent=fmt(coins,0);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
-  $('outProfitUsd').textContent='$'+fmt(profit);$('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
+  $('outProfitUsd').textContent=hideProfits?'••••':'$'+fmt(profit);$('outProfitSyp').textContent=hideProfits?'••••':(rate>0?fmt(profit*rate):'—');$('outProfitUsd').classList.toggle('profit-hidden',hideProfits);$('outProfitSyp').classList.toggle('profit-hidden',hideProfits);
  }
  function periodStart(period,now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(period==='month')return new Date(now.getFullYear(),now.getMonth(),1);if(period==='week'){const offset=(d.getDay()+6)%7;d.setDate(d.getDate()-offset);}return d;}
  function renderHistory(){
   const host=$('historyList');if(!host)return;host.innerHTML='';const period=$('historyPeriod')?$('historyPeriod').value:'day';const start=periodStart(period,new Date());
   const selected=transactions.filter(x=>{const d=new Date(x.savedAt);return Number.isFinite(d.getTime())&&d>=start;});
   const capital=selected.reduce((n,x)=>n+Math.max(0,Number(x.costUsd)||0),0);const profit=selected.reduce((n,x)=>n+(Number(x.profitUsd)||0),0);
-  $('historyCount').textContent=selected.length+' عملية';$('historyCapitalUsd').textContent='$'+fmt(capital);$('historyProfitUsd').textContent='$'+fmt(profit);const appliedRate=effectiveRate();$('historyCapitalSyp').textContent=appliedRate?fmt(capital*appliedRate):'—';$('historyProfitSyp').textContent=appliedRate?fmt(profit*appliedRate):'—';
+  $('historyCount').textContent=selected.length+' عملية';$('historyCapitalUsd').textContent='$'+fmt(capital);$('historyProfitUsd').textContent=hideProfits?'••••':'$'+fmt(profit);$('historyProfitSyp').textContent=hideProfits?'••••':(effectiveRate()?fmt(profit*effectiveRate()):'—');$('historyProfitUsd').classList.toggle('profit-hidden',hideProfits);$('historyProfitSyp').classList.toggle('profit-hidden',hideProfits);const appliedRate=effectiveRate();$('historyCapitalSyp').textContent=appliedRate?fmt(capital*appliedRate):'—';
   if(!selected.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في شحنات محفوظة ضمن هالفترة.';host.append(e);return;}
-  selected.forEach(x=>{const card=document.createElement('div');card.className='transactions-item';const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,0)+' كوين';card.append(title,makeCopyButton(x.coins));const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2)+' · رأس المال: $'+fmt(x.costUsd,2);card.append(a);const b=document.createElement('div');b.textContent='الربح: $'+fmt(x.profitUsd,2);card.append(b);const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=transactions.filter(y=>y!==x);try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف الشحنة.');}});card.append(del);host.append(card);});
+  selected.forEach(x=>{const card=document.createElement('div');card.className='transactions-item';const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,0)+' كوين';card.append(title,makeCopyButton(x.coins));const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2)+' · رأس المال: $'+fmt(x.costUsd,2);card.append(a);const b=document.createElement('div');b.textContent='الربح: '+(hideProfits?'••••':'$'+fmt(x.profitUsd,2));if(hideProfits)b.className='profit-hidden';card.append(b);const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=transactions.filter(y=>y!==x);try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف الشحنة.');}});card.append(del);host.append(card);});
  }
  $('historyPeriod').addEventListener('change',renderHistory);
  $('deleteAllHistory').addEventListener('click',()=>{if(!transactions.length)return;if(!confirm('متأكد من حذف جميع الشحنات المحفوظة نهائياً؟'))return;try{localStorage.setItem(HISTORY_STORAGE,'[]');transactions=[];renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف السجلات.');}});
