@@ -7,13 +7,15 @@ export default async function handler(req,res){
   const db=await getDb(); const col=db.collection('users');
   if(req.method==='GET'){
    const doc=await col.findOne({_id:user});
-   return res.status(200).json({services:doc?.services||[],transactions:doc?.transactions||[],updatedAt:doc?.updatedAt||null});
+   return res.status(200).json({services:doc?.services||[],transactions:doc?.transactions||[],deletedTransactions:doc?.deletedTransactions||[],updatedAt:doc?.updatedAt||null});
   }
   if(req.method==='PUT'){
    const body=req.body||{};
-   if(!Array.isArray(body.services)||!Array.isArray(body.transactions)) return res.status(400).json({error:'بيانات غير صالحة'});
+   if(!Array.isArray(body.services)||!Array.isArray(body.transactions)||(body.deletedTransactions!==undefined&&!Array.isArray(body.deletedTransactions))) return res.status(400).json({error:'بيانات غير صالحة'});
    if(JSON.stringify(body).length>8_000_000) return res.status(413).json({error:'حجم البيانات كبير جداً'});
-   await col.updateOne({_id:user},{$set:{services:body.services,transactions:body.transactions,updatedAt:new Date()}},{upsert:true});
+   const update={$set:{services:body.services,transactions:body.transactions,updatedAt:new Date()}};
+   if(Array.isArray(body.deletedTransactions))update.$set.deletedTransactions=[...new Set(body.deletedTransactions.map(String))];
+   await col.updateOne({_id:user},update,{upsert:true});
    return res.status(200).json({ok:true,updatedAt:new Date().toISOString()});
   }
   res.setHeader('Allow','GET, PUT'); return res.status(405).json({error:'Method not allowed'});
