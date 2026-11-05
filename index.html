@@ -49,8 +49,8 @@ body.modal-open{overflow:hidden}
 .results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 .result{padding:13px;border:1px solid var(--line);border-radius:14px;background:#0c1728}.result span{display:block;color:var(--muted);font-size:12px}.result strong{display:block;font-size:20px;margin-top:5px;overflow-wrap:anywhere;direction:ltr;text-align:right}
 .coin-value-row{display:flex;align-items:center;justify-content:flex-end;gap:9px;direction:ltr;margin-top:5px}.coin-value-row strong{margin:0}.copy-coin{min-height:30px;padding:4px 9px;font-size:12px;white-space:nowrap;background:#233650;color:#e8f0fa;border:1px solid #3a506d}.copy-coin:active{transform:scale(.97)}
-.profit-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}.profit-top .result{border-color:#286b59;background:linear-gradient(145deg,#12352f,#102a28)}.profit-top .result strong{color:var(--accent);font-size:22px}
-@media(max-width:560px){.profit-top .result strong{font-size:19px}}
+.profit-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 16px;padding:11px;border:1px solid #286b59;border-radius:16px;background:linear-gradient(145deg,#102a28,#0c1d25)}.profit-top .result{border-color:#285448;background:#12312d;padding:10px}.profit-top .result span{font-size:12px;line-height:1.5}.profit-top .result strong{color:var(--accent);font-size:20px}
+@media(max-width:560px){.profit-top{gap:7px;padding:8px}.profit-top .result{padding:9px}.profit-top .result strong{font-size:17px}.profit-top .result span{font-size:11px}}
 .history-list{display:grid;gap:9px}.history-item{padding:11px;border:1px solid var(--line);border-radius:12px;background:#0c1728;line-height:1.8;font-size:13px}
 .note{font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0}.status{font-size:12px;color:var(--muted);margin-top:8px}.status.error{color:#ff9ca4}.privacy-setting{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #344761;border-radius:12px;background:#0c1728}.privacy-setting input{width:20px;min-height:20px;accent-color:var(--accent)}.privacy-setting label{flex:1;cursor:pointer}.profit-hidden{letter-spacing:3px;color:var(--muted)!important}
 footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
@@ -98,9 +98,11 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   <div class="back-row"><button type="button" class="secondary small" id="backHome">← رجوع</button><strong id="selectedName">الخدمة المختارة</strong></div>
 <section class="panel">
  <div class="panel-head"><h2>حاسبة الشحن</h2></div>
- <div class="profit-top">
-  <div class="result"><span>الربح بالدولار</span><strong id="outProfitUsd">$0.00</strong></div>
-  <div class="result"><span>الربح بالليرة السورية الجديدة</span><strong id="outProfitSyp">0.00</strong></div>
+ <div class="profit-top" id="financialSummary">
+  <div class="result" id="costUsdCard"><span>تكلفة الكوينزات بالدولار</span><strong id="outCost">$0.00</strong></div>
+  <div class="result" id="costSypCard"><span>تكلفة الكوينزات بالليرة السورية الجديدة</span><strong id="outCostSyp">0.00</strong></div>
+  <div class="result" id="profitSypCard"><span>الربح بالليرة السورية</span><strong id="outProfitSyp">0.00</strong></div>
+  <div class="result" id="profitUsdCard"><span>الربح بالدولار</span><strong id="outProfitUsd">$0.00</strong></div>
  </div>
  <div class="grid">
   <div class="field"><label for="amountUsd">المبلغ بالدولار ($)</label><input id="amountUsd" inputmode="decimal" placeholder="أدخل المبلغ بالدولار" disabled></div>
@@ -108,8 +110,6 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  </div>
  <div class="results">
   <div class="result" style="grid-column:1/-1"><span>عدد الكوينزات للعميل</span><div class="coin-value-row"><strong id="outCoins">0</strong><button type="button" class="copy-coin" id="copyOutCoins" aria-label="نسخ عدد الكوينزات">نسخ</button></div></div>
-  <div class="result"><span>تكلفة الكوينزات بالدولار</span><strong id="outCost">$0.00</strong></div>
-  <div class="result"><span>تكلفة الكوينزات بالليرة الجديدة</span><strong id="outCostSyp">0.00</strong></div>
  </div>
  <div class="actions"><button type="button" class="primary" id="saveTransaction" disabled>حفظ العملية</button></div><div class="status" id="saveStatus" aria-live="polite"></div><p class="note">التكلفة تُحسب تناسبياً حسب عدد الكوينزات المدخل وسعر شراء الباقة. الشحنات المحفوظة وإحصاءاتها ضمن الإعدادات.</p>
 
@@ -365,12 +365,182 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
   if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
   $('outCoins').textContent=fmt(coins,0);
-  $('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
-  $('outCost').parentElement.style.display=hideCosts?'none':'';
-  $('outCostSyp').parentElement.style.display=hideCosts?'none':'';
-  $('outProfitUsd').textContent='$'+fmt(profit);
+  $('outCost').textContent='
+ }
+ function periodStart(period,now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(period==='month')return new Date(now.getFullYear(),now.getMonth(),1);if(period==='week'){const offset=(d.getDay()+6)%7;d.setDate(d.getDate()-offset);}return d;}
+ function renderHistory(){
+  const host=$('historyList');if(!host)return;host.innerHTML='';
+  const period=$('historyPeriod')?$('historyPeriod').value:'day';
+  const start=periodStart(period,new Date());
+  const selected=transactions.filter(x=>{const d=new Date(x.savedAt);return Number.isFinite(d.getTime())&&d>=start;});
+  const capital=selected.reduce((n,x)=>n+Math.max(0,Number(x.costUsd)||0),0);
+  const profit=selected.reduce((n,x)=>n+(Number(x.profitUsd)||0),0);
+  const appliedRate=effectiveRate();
+  $('historyCount').textContent=selected.length+' عملية';
+  $('historyCapitalUsd').parentElement.style.display=hideCosts?'none':'';
+  $('historyCapitalSyp').parentElement.style.display=hideCosts?'none':'';
+  $('historyCapitalUsd').textContent='$'+fmt(capital);
+  $('historyProfitUsd').parentElement.style.display=hideProfits?'none':'';
+  $('historyProfitSyp').parentElement.style.display=hideProfits?'none':'';
+  $('historyProfitUsd').textContent='$'+fmt(profit);
+  $('historyProfitSyp').textContent=appliedRate?fmt(profit*appliedRate):'—';
+  $('historyCapitalSyp').textContent=appliedRate?fmt(capital*appliedRate):'—';
+  if(!selected.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في شحنات محفوظة ضمن هالفترة.';host.append(e);return;}
+  selected.forEach(x=>{
+   const card=document.createElement('div');card.className='transactions-item';
+   const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,0)+' كوين';
+   card.append(title,makeCopyButton(x.coins));
+   const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2);card.append(a);
+   const costLine=document.createElement('div');costLine.textContent='تكلفة الكوينزات: $'+fmt(x.costUsd,2);costLine.style.display=hideCosts?'none':'';card.append(costLine);
+   const b=document.createElement('div');b.textContent='الربح: $'+fmt(x.profitUsd,2);b.style.display=hideProfits?'none':'';card.append(b);
+   const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);
+   const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';
+   del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=transactions.filter(y=>y!==x);try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف الشحنة.');}});
+   card.append(del);host.append(card);
+  });
+ }
+ $('historyPeriod').addEventListener('change',renderHistory);
+ $('deleteAllHistory').addEventListener('click',()=>{if(!transactions.length)return;if(!confirm('متأكد من حذف جميع الشحنات المحفوظة نهائياً؟'))return;try{localStorage.setItem(HISTORY_STORAGE,'[]');transactions=[];renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف السجلات.');}});
+ $('saveTransaction').addEventListener('click',function(){
+  const s=getSelected(),usd=num($('amountUsd').value),syp=num($('amountSyp').value),coins=s&&usd>0?usd/s.sell*s.coins:0;
+  if(!s||!(usd>0)||!(coins>0)||!(syp>0)){$('saveStatus').textContent='أدخل المبلغ بالدولار وتأكد من توفر قيمة الليرة قبل الحفظ.';return;}
+  const cost=coins/s.coins*s.buy,profit=usd-cost;
+  const record={serviceName:s.name||'شحنة',serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,costUsd:cost,profitUsd:profit,savedAt:new Date().toISOString()};
+  const next=transactions.slice();next.unshift(record);
+  try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
+  catch(err){$('saveStatus').textContent='تعذّر الحفظ؛ مساحة التخزين غير كافية.';}
+ });
+
+ async function fetchRate(){
+  if(rateLoading)return;
+  rateLoading=true;
+  const status=$('rateStatus');status.classList.remove('error');status.textContent='جارٍ تحديث سعر الصرف…';
+  try{
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),15000);
+   let res;
+   try{res=await fetch('/api/rate?ts='+Date.now(),{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});}
+   finally{clearTimeout(timer);}
+   let data;
+   try{data=await res.json();}catch(e){throw new Error('استجابة خادم السعر ليست JSON صالحة');}
+   if(!res.ok)throw new Error(data&&data.error?data.error:'HTTP '+res.status);
+   const value=Number(data.rate);
+   if(!(value>0&&Number.isFinite(value)))throw new Error('الخادم لم يرجع سعراً صالحاً للدولار');
+   rate=value;
+   rateUpdated=data.timestampUtc||null;
+   rateSource=data.source||'مصدر سعر الصرف الحالي';
+   const appliedRate=effectiveRate();
+   $('rateValue').textContent=fmt(appliedRate,2);
+   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*appliedRate,2);
+   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/appliedRate,2);
+   calculate();renderHistory();
+   const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
+   status.textContent='المصدر: '+rateSource+' · سعر السوق: '+fmt(rate,2)+' · بعد هامش ربح 1%: '+fmt(appliedRate,2)+' ليرة جديدة لكل دولار · آخر تحديث: '+when;
+  }catch(err){
+   status.classList.add('error');
+   const reason=err&&err.name==='AbortError'?'انتهت مهلة الاتصال بخادم السعر':(err&&err.message?err.message:'خطأ غير معروف');
+   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+'). سبب الخطأ: '+reason:'تعذّر جلب سعر الصرف. السبب: '+reason;
+   if(!rate)$('rateValue').textContent='غير متاح';
+   calculate();
+  }finally{
+   rateLoading=false;
+  }
+ }
+ window.addEventListener('beforeunload',()=>saveUiState());startPrivateApp();setInterval(()=>{if(cloudReady)syncCloud();},60000);setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady)fetchRate();});
+})();
+</script>
+</body></html>+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
+  $('costUsdCard').style.display=hideCosts?'none':'';
+  $('costSypCard').style.display=hideCosts?'none':'';
+  $('outProfitUsd').textContent='
+ }
+ function periodStart(period,now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(period==='month')return new Date(now.getFullYear(),now.getMonth(),1);if(period==='week'){const offset=(d.getDay()+6)%7;d.setDate(d.getDate()-offset);}return d;}
+ function renderHistory(){
+  const host=$('historyList');if(!host)return;host.innerHTML='';
+  const period=$('historyPeriod')?$('historyPeriod').value:'day';
+  const start=periodStart(period,new Date());
+  const selected=transactions.filter(x=>{const d=new Date(x.savedAt);return Number.isFinite(d.getTime())&&d>=start;});
+  const capital=selected.reduce((n,x)=>n+Math.max(0,Number(x.costUsd)||0),0);
+  const profit=selected.reduce((n,x)=>n+(Number(x.profitUsd)||0),0);
+  const appliedRate=effectiveRate();
+  $('historyCount').textContent=selected.length+' عملية';
+  $('historyCapitalUsd').parentElement.style.display=hideCosts?'none':'';
+  $('historyCapitalSyp').parentElement.style.display=hideCosts?'none':'';
+  $('historyCapitalUsd').textContent='$'+fmt(capital);
+  $('historyProfitUsd').parentElement.style.display=hideProfits?'none':'';
+  $('historyProfitSyp').parentElement.style.display=hideProfits?'none':'';
+  $('historyProfitUsd').textContent='$'+fmt(profit);
+  $('historyProfitSyp').textContent=appliedRate?fmt(profit*appliedRate):'—';
+  $('historyCapitalSyp').textContent=appliedRate?fmt(capital*appliedRate):'—';
+  if(!selected.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في شحنات محفوظة ضمن هالفترة.';host.append(e);return;}
+  selected.forEach(x=>{
+   const card=document.createElement('div');card.className='transactions-item';
+   const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,0)+' كوين';
+   card.append(title,makeCopyButton(x.coins));
+   const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2);card.append(a);
+   const costLine=document.createElement('div');costLine.textContent='تكلفة الكوينزات: $'+fmt(x.costUsd,2);costLine.style.display=hideCosts?'none':'';card.append(costLine);
+   const b=document.createElement('div');b.textContent='الربح: $'+fmt(x.profitUsd,2);b.style.display=hideProfits?'none':'';card.append(b);
+   const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);
+   const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';
+   del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=transactions.filter(y=>y!==x);try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف الشحنة.');}});
+   card.append(del);host.append(card);
+  });
+ }
+ $('historyPeriod').addEventListener('change',renderHistory);
+ $('deleteAllHistory').addEventListener('click',()=>{if(!transactions.length)return;if(!confirm('متأكد من حذف جميع الشحنات المحفوظة نهائياً؟'))return;try{localStorage.setItem(HISTORY_STORAGE,'[]');transactions=[];renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف السجلات.');}});
+ $('saveTransaction').addEventListener('click',function(){
+  const s=getSelected(),usd=num($('amountUsd').value),syp=num($('amountSyp').value),coins=s&&usd>0?usd/s.sell*s.coins:0;
+  if(!s||!(usd>0)||!(coins>0)||!(syp>0)){$('saveStatus').textContent='أدخل المبلغ بالدولار وتأكد من توفر قيمة الليرة قبل الحفظ.';return;}
+  const cost=coins/s.coins*s.buy,profit=usd-cost;
+  const record={serviceName:s.name||'شحنة',serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,costUsd:cost,profitUsd:profit,savedAt:new Date().toISOString()};
+  const next=transactions.slice();next.unshift(record);
+  try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
+  catch(err){$('saveStatus').textContent='تعذّر الحفظ؛ مساحة التخزين غير كافية.';}
+ });
+
+ async function fetchRate(){
+  if(rateLoading)return;
+  rateLoading=true;
+  const status=$('rateStatus');status.classList.remove('error');status.textContent='جارٍ تحديث سعر الصرف…';
+  try{
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),15000);
+   let res;
+   try{res=await fetch('/api/rate?ts='+Date.now(),{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});}
+   finally{clearTimeout(timer);}
+   let data;
+   try{data=await res.json();}catch(e){throw new Error('استجابة خادم السعر ليست JSON صالحة');}
+   if(!res.ok)throw new Error(data&&data.error?data.error:'HTTP '+res.status);
+   const value=Number(data.rate);
+   if(!(value>0&&Number.isFinite(value)))throw new Error('الخادم لم يرجع سعراً صالحاً للدولار');
+   rate=value;
+   rateUpdated=data.timestampUtc||null;
+   rateSource=data.source||'مصدر سعر الصرف الحالي';
+   const appliedRate=effectiveRate();
+   $('rateValue').textContent=fmt(appliedRate,2);
+   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*appliedRate,2);
+   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/appliedRate,2);
+   calculate();renderHistory();
+   const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
+   status.textContent='المصدر: '+rateSource+' · سعر السوق: '+fmt(rate,2)+' · بعد هامش ربح 1%: '+fmt(appliedRate,2)+' ليرة جديدة لكل دولار · آخر تحديث: '+when;
+  }catch(err){
+   status.classList.add('error');
+   const reason=err&&err.name==='AbortError'?'انتهت مهلة الاتصال بخادم السعر':(err&&err.message?err.message:'خطأ غير معروف');
+   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+'). سبب الخطأ: '+reason:'تعذّر جلب سعر الصرف. السبب: '+reason;
+   if(!rate)$('rateValue').textContent='غير متاح';
+   calculate();
+  }finally{
+   rateLoading=false;
+  }
+ }
+ window.addEventListener('beforeunload',()=>saveUiState());startPrivateApp();setInterval(()=>{if(cloudReady)syncCloud();},60000);setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady)fetchRate();});
+})();
+</script>
+</body></html>+fmt(profit);
   $('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
-  $('outProfitUsd').parentElement.parentElement.style.display=hideProfits?'none':'';
+  $('profitUsdCard').style.display=hideProfits?'none':'';
+  $('profitSypCard').style.display=hideProfits?'none':'';
+  $('financialSummary').style.display=(hideCosts&&hideProfits)?'none':'grid';
  }
  function periodStart(period,now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(period==='month')return new Date(now.getFullYear(),now.getMonth(),1);if(period==='week'){const offset=(d.getDay()+6)%7;d.setDate(d.getDate()-offset);}return d;}
  function renderHistory(){
