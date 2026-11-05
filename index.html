@@ -161,8 +161,22 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   e.target.reset();render();closeSettings();
  });
  let activeInput='usd';
- $('amountUsd').addEventListener('input',()=>{activeInput='usd';if(rate>0){const v=num($('amountUsd').value);$('amountSyp').value=$('amountUsd').value.trim()&&v>=0?fmt(v*rate,2):'';}calculate();});
- $('amountSyp').addEventListener('input',()=>{activeInput='syp';if(rate>0){const v=num($('amountSyp').value);$('amountUsd').value=$('amountSyp').value.trim()&&v>=0?fmt(v/rate,2):'';}calculate();});
+ function syncCurrency(source){
+  activeInput=source;
+  const from=source==='usd'?'amountUsd':'amountSyp';
+  const to=source==='usd'?'amountSyp':'amountUsd';
+  const raw=$(from).value.trim();
+  if(!raw){$(to).value='';calculate();return;}
+  const value=num(raw);
+  if(rate>0&&Number.isFinite(value)&&value>=0){
+   $(to).value=fmt(source==='usd'?value*rate:value/rate,2);
+  }else{
+   $(to).value='';
+  }
+  calculate();
+ }
+ $('amountUsd').addEventListener('input',()=>syncCurrency('usd'));
+ $('amountSyp').addEventListener('input',()=>syncCurrency('syp'));
  function calculate(){
   const s=getSelected();let usd=0,syp=0,coins=0,cost=0,profit=0;
   if(rate>0){if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*rate;}else{syp=num($('amountSyp').value)||0;usd=syp/rate;}}
