@@ -140,7 +140,9 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  const $=id=>document.getElementById(id);
  const STORAGE='alhloo_coin_shipping_services_v1';
  const HISTORY_STORAGE='alhloo_coin_shipping_history_v1';
- let services=[],transactions=[],selectedId=null,mode='usd',rate=null,rateUpdated=null,editingServiceId=null;
+ let services=[],transactions=[],selectedId=null,mode='usd',rate=null,rateUpdated=null,rateSource=null,editingServiceId=null;
+ const EXCHANGE_MARGIN=0.01;
+ const effectiveRate=()=>rate>0?rate*(1+EXCHANGE_MARGIN):null;
  let cloudReady=false,cloudBusy=false,cloudQueued=false;
  async function cloudRequest(method,body){const res=await fetch('/api/data',{method,credentials:'same-origin',headers:{'Content-Type':'application/json',Accept:'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});if(res.status===401)throw new Error('انتهت جلسة الدخول. حدّث الصفحة وسجّل الدخول مجدداً.');if(!res.ok)throw new Error('تعذّرت مزامنة البيانات ('+res.status+')');return method==='GET'?res.json():res.json();}
  const transactionKey=t=>[t.savedAt,t.serviceName,t.coins,t.usd,t.syp].join('|');
@@ -219,7 +221,8 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   if(!raw){$(to).value='';calculate();return;}
   const value=num(raw);
   if(rate>0&&Number.isFinite(value)&&value>=0){
-   $(to).value=fmt(source==='usd'?value*rate:value/rate,2);
+   const appliedRate=effectiveRate();
+   $(to).value=fmt(source==='usd'?value*appliedRate:value/appliedRate,2);
   }else{
    $(to).value='';
    if(!rate&&!rateLoading)fetchRate();
@@ -232,7 +235,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  $('copyOutCoins').addEventListener('click',()=>{const button=$('copyOutCoins');const text=String(Math.round(num($('outCoins').textContent.replace(/,/g,''))||0));const done=()=>{button.textContent='تم ✓';setTimeout(()=>button.textContent='نسخ',1600);};const fallback=()=>{const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();if(ok)done();else button.textContent='تعذّر';};if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done).catch(fallback);else fallback();});
  function calculate(){
   const s=getSelected();let usd=0,syp=0,coins=0,cost=0,profit=0;
-  if(rate>0){if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*rate;}else{syp=num($('amountSyp').value)||0;usd=syp/rate;}}
+  if(rate>0){const appliedRate=effectiveRate();if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*appliedRate;}else{syp=num($('amountSyp').value)||0;usd=syp/appliedRate;}}
   else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
   if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
   $('outCoins').textContent=fmt(coins,0);$('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
@@ -243,7 +246,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   const host=$('historyList');if(!host)return;host.innerHTML='';const period=$('historyPeriod')?$('historyPeriod').value:'day';const start=periodStart(period,new Date());
   const selected=transactions.filter(x=>{const d=new Date(x.savedAt);return Number.isFinite(d.getTime())&&d>=start;});
   const capital=selected.reduce((n,x)=>n+Math.max(0,Number(x.costUsd)||0),0);const profit=selected.reduce((n,x)=>n+(Number(x.profitUsd)||0),0);
-  $('historyCount').textContent=selected.length+' عملية';$('historyCapitalUsd').textContent='$'+fmt(capital);$('historyProfitUsd').textContent='$'+fmt(profit);$('historyCapitalSyp').textContent=rate>0?fmt(capital*rate):'—';$('historyProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
+  $('historyCount').textContent=selected.length+' عملية';$('historyCapitalUsd').textContent='$'+fmt(capital);$('historyProfitUsd').textContent='$'+fmt(profit);const appliedRate=effectiveRate();$('historyCapitalSyp').textContent=appliedRate?fmt(capital*appliedRate):'—';$('historyProfitSyp').textContent=appliedRate?fmt(profit*appliedRate):'—';
   if(!selected.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في شحنات محفوظة ضمن هالفترة.';host.append(e);return;}
   selected.forEach(x=>{const card=document.createElement('div');card.className='transactions-item';const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,0)+' كوين';card.append(title,makeCopyButton(x.coins));const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2)+' · رأس المال: $'+fmt(x.costUsd,2);card.append(a);const b=document.createElement('div');b.textContent='الربح: $'+fmt(x.profitUsd,2);card.append(b);const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=transactions.filter(y=>y!==x);try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف الشحنة.');}});card.append(del);host.append(card);});
  }
@@ -276,12 +279,14 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    if(!(value>0&&Number.isFinite(value)))throw new Error('الخادم لم يرجع سعراً صالحاً للدولار');
    rate=value;
    rateUpdated=data.timestampUtc||null;
-   $('rateValue').textContent=fmt(rate,2);
-   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*rate,2);
-   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/rate,2);
+   rateSource=data.source||'مصدر سعر الصرف الحالي';
+   const appliedRate=effectiveRate();
+   $('rateValue').textContent=fmt(appliedRate,2);
+   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*appliedRate,2);
+   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/appliedRate,2);
    calculate();renderHistory();
    const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
-   status.textContent='سعر السوق من LiraScope · آخر تحديث: '+when+' · 1 دولار = '+fmt(rate,2)+' ليرة جديدة';
+   status.textContent='المصدر: '+rateSource+' · سعر السوق: '+fmt(rate,2)+' · بعد هامش ربح 1%: '+fmt(appliedRate,2)+' ليرة جديدة لكل دولار · آخر تحديث: '+when;
   }catch(err){
    status.classList.add('error');
    const reason=err&&err.name==='AbortError'?'انتهت مهلة الاتصال بخادم السعر':(err&&err.message?err.message:'خطأ غير معروف');
