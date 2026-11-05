@@ -146,6 +146,9 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  const STORAGE='alhloo_coin_shipping_services_v1';
  const HISTORY_STORAGE='alhloo_coin_shipping_history_v1';
  let services=[],transactions=[],selectedId=null,mode='usd',rate=null,rateUpdated=null,rateSource=null,editingServiceId=null;
+ const UI_STATE_STORAGE='alhloo_coin_shipping_ui_state_v1';
+ function readUiState(){try{return JSON.parse(sessionStorage.getItem(UI_STATE_STORAGE)||'null');}catch(e){return null;}}
+ function saveUiState(extra={}){try{const old=readUiState()||{};sessionStorage.setItem(UI_STATE_STORAGE,JSON.stringify(Object.assign(old,{view:$('calculatorScreen').classList.contains('active')?'calculator':'home',selectedId,amountUsd:$('amountUsd').value,amountSyp:$('amountSyp').value,historyPeriod:$('historyPeriod')?$('historyPeriod').value:'day'},extra)));}catch(e){}}
  const HIDE_PROFITS_STORAGE='alhloo_coin_shipping_hide_profits_v1';
  let hideProfits=localStorage.getItem(HIDE_PROFITS_STORAGE)==='1';
  const EXCHANGE_MARGIN=0.01;
@@ -164,7 +167,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 
  const fmt=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
  const num=v=>{if(typeof v==='number')return v;return Number(String(v??'').trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g,'.').replace(/٬/g,'').replace(/,/g,''));};
- function load(){try{services=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(!Array.isArray(services))services=[];}catch(e){services=[];}try{transactions=JSON.parse(localStorage.getItem(HISTORY_STORAGE)||'[]');if(!Array.isArray(transactions))transactions=[];}catch(e){transactions=[];}if(services.length)selectedId=services[0].id;render();renderHistory();}
+ function load(){try{services=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(!Array.isArray(services))services=[];}catch(e){services=[];}try{transactions=JSON.parse(localStorage.getItem(HISTORY_STORAGE)||'[]');if(!Array.isArray(transactions))transactions=[];}catch(e){transactions=[];}const ui=readUiState();if(ui&&ui.selectedId&&services.some(s=>String(s.id)===String(ui.selectedId)))selectedId=ui.selectedId;else if(services.length&&!selectedId)selectedId=services[0].id;if(ui){if(typeof ui.amountUsd==='string')$('amountUsd').value=ui.amountUsd;if(typeof ui.amountSyp==='string')$('amountSyp').value=ui.amountSyp;if(ui.historyPeriod&&$('historyPeriod'))$('historyPeriod').value=ui.historyPeriod;const view=ui.view==='calculator'&&getSelected()?'calculator':'home';$('homeScreen').classList.toggle('active',view==='home');$('calculatorScreen').classList.toggle('active',view==='calculator');if(view==='calculator'&&getSelected())$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';}render();renderHistory();}
  function save(){localStorage.setItem(STORAGE,JSON.stringify(services));if(cloudReady)syncCloud();}
  function renderManageServices(){
   const host=$('manageServicesList');host.innerHTML='';
@@ -195,18 +198,19 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   });
   $('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();$('saveTransaction').disabled=!getSelected();renderManageServices();calculate();
  }
- function openCalculator(){if($('settingsModal').classList.contains('open'))closeSettings();$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');window.history.pushState({appView:'calculator'},'','#calculator');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();window.scrollTo({top:0,behavior:'smooth'});}
- function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');clearInputs();window.scrollTo({top:0,behavior:'smooth'});}
- function openSettings(){if(!$('settingsModal').classList.contains('open'))window.history.pushState({appView:'settings'},'','#settings');$('hideProfitsToggle').checked=hideProfits;$('settingsModal').classList.add('open');document.body.classList.add('modal-open');renderHistory();}
+ function openCalculator(){if($('settingsModal').classList.contains('open'))closeSettings();$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');window.history.pushState({appView:'calculator'},'','#calculator');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();saveUiState();window.scrollTo({top:0,behavior:'smooth'});}
+ function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');saveUiState({view:'home'});window.scrollTo({top:0,behavior:'smooth'});}
+ function openSettings(){if(!$('settingsModal').classList.contains('open'))window.history.pushState({appView:'settings'},'','#settings');$('hideProfitsToggle').checked=hideProfits;$('settingsModal').classList.add('open');document.body.classList.add('modal-open');saveUiState({modal:'settings'});renderHistory();}
  $('hideProfitsToggle').addEventListener('change',()=>{hideProfits=$('hideProfitsToggle').checked;try{localStorage.setItem(HIDE_PROFITS_STORAGE,hideProfits?'1':'0');}catch(e){}calculate();renderHistory();});
- function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');}
+ function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');saveUiState({modal:null});}
  function getSelected(){return services.find(s=>s.id===selectedId)||null;}
  $('settingsBtn').addEventListener('click',openSettings);
  $('closeSettings').addEventListener('click',closeSettings);
  $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
- $('backHome').addEventListener('click',()=>{showHome();if(location.hash==='#calculator')window.history.back();});
- window.history.replaceState({appView:'home'},'','#home');
- window.addEventListener('popstate',()=>{if($('settingsModal').classList.contains('open'))closeSettings();else if($('calculatorScreen').classList.contains('active'))showHome();else window.history.pushState({appView:'home'},'','#home');});
+ $('backHome').addEventListener('click',()=>{if(location.hash==='#calculator'||location.hash==='#settings')window.history.back();else showHome();});
+ const initialUi=readUiState();const initialView=initialUi&&initialUi.view==='calculator'&&services.some(s=>String(s.id)===String(initialUi.selectedId))?'calculator':'home';
+ window.history.replaceState({appView:initialView},'',initialView==='calculator'?'#calculator':'#home');
+ window.addEventListener('popstate',e=>{if($('settingsModal').classList.contains('open')){closeSettings();return;}if(e.state&&e.state.appView==='calculator'){if(getSelected()){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');saveUiState({view:'calculator'});}else showHome();}else showHome();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settingsModal').classList.contains('open'))window.history.back();});
  $('serviceForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -237,8 +241,9 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   }
   calculate();
  }
- $('amountUsd').addEventListener('input',()=>syncCurrency('usd'));
- $('amountSyp').addEventListener('input',()=>syncCurrency('syp'));
+ $('amountUsd').addEventListener('input',()=>{syncCurrency('usd');saveUiState();});
+ $('amountSyp').addEventListener('input',()=>{syncCurrency('syp');saveUiState();});
+ $('historyPeriod').addEventListener('change',()=>saveUiState());
  function makeCopyButton(value){const button=document.createElement('button');button.type='button';button.className='copy-coin small';button.textContent='نسخ رقم الكوينز';button.setAttribute('aria-label','نسخ رقم الكوينز');button.addEventListener('click',async()=>{const text=String(Math.round(Number(value)||0));try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}else{const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('copy failed');}button.textContent='تم النسخ ✓';setTimeout(()=>{button.textContent='نسخ رقم الكوينز';},1600);}catch(e){button.textContent='تعذّر النسخ';setTimeout(()=>{button.textContent='نسخ رقم الكوينز';},1800);}});return button;}
  $('copyOutCoins').addEventListener('click',()=>{const button=$('copyOutCoins');const text=String(Math.round(num($('outCoins').textContent.replace(/,/g,''))||0));const done=()=>{button.textContent='تم ✓';setTimeout(()=>button.textContent='نسخ',1600);};const fallback=()=>{const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();if(ok)done();else button.textContent='تعذّر';};if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done).catch(fallback);else fallback();});
  function calculate(){
@@ -327,7 +332,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    rateLoading=false;
   }
  }
- startPrivateApp();setInterval(()=>{if(cloudReady)syncCloud();},60000);setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady)fetchRate();});
+ window.addEventListener('beforeunload',()=>saveUiState());startPrivateApp();setInterval(()=>{if(cloudReady)syncCloud();},60000);setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady)fetchRate();});
 })();
 </script>
 </body></html>
