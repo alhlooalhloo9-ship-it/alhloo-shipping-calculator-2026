@@ -55,10 +55,20 @@ body.modal-open{overflow:hidden}
 .note{font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0}.status{font-size:12px;color:var(--muted);margin-top:8px}.status.error{color:#ff9ca4}
 footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 @media(max-width:560px){.wrap{padding:17px 12px 35px}header{align-items:flex-start}.rate{min-width:125px;padding:8px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:15px}.results{grid-template-columns:1fr 1fr}.result strong{font-size:17px}}
+
+#loginGate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 0%,#1b3650,#08111f 70%)}#loginGate[hidden]{display:none}.login-card{width:min(420px,100%);padding:24px;background:#121d30;border:1px solid #344963;border-radius:20px;box-shadow:0 20px 70px #0008}.login-card h2{margin:0 0 8px}.login-card p{color:#a9b8cb;font-size:13px;line-height:1.7}.login-card label{display:block;margin:14px 0 6px;font-size:13px}.login-card input{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid #3a506d;background:#0b1627;color:#fff;font:inherit}.login-card button{width:100%;margin-top:16px}.login-error{color:#ff9da5;min-height:20px;font-size:13px;margin-top:9px}.wrap{display:none}.wrap.unlocked{display:block}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="loginGate">
+ <form class="login-card" id="loginForm">
+  <h2>تسجيل الدخول</h2><p>سجّل الدخول للوصول إلى حاسبة الشحن وبياناتك الخاصة.</p>
+  <label for="loginUsername">اسم المستخدم</label><input id="loginUsername" name="username" autocomplete="username" required>
+  <label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+  <button class="primary" type="submit" id="loginSubmit">دخول</button><div class="login-error" id="loginError" role="alert"></div>
+ </form>
+</div>
+<div class="wrap" id="appWrap">
 <header>
  <div class="brand"><div class="logo">₵</div><div><h1>شحن الكوينزات</h1><div class="sub">اختر الخدمة التي تريد شحنها</div></div></div>
  <button type="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات" title="الإعدادات">⚙</button>
@@ -122,7 +132,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    <div class="rate" style="text-align:right"><strong id="rateValue">—</strong><small>ليرة سورية جديدة لكل دولار</small></div>
    <div class="status" id="rateStatus">جارٍ جلب سعر الصرف…</div>
   </section>
-  <p class="note">الخدمات المحفوظة بتظهر على الشاشة الرئيسية. بيانات الخدمات والصور محفوظة محلياً على هالجهاز والمتصفح.</p>
+  <p class="note">بياناتك محفوظة بحسابك الخاص وبتتزامن بين المتصفحات والأجهزة بعد تسجيل الدخول.</p>
  </div>
 </div><script>
 (function(){
@@ -130,10 +140,22 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  const STORAGE='alhloo_coin_shipping_services_v1';
  const HISTORY_STORAGE='alhloo_coin_shipping_history_v1';
  let services=[],transactions=[],selectedId=null,mode='usd',rate=null,rateUpdated=null,editingServiceId=null;
+ let cloudReady=false,cloudBusy=false,cloudQueued=false;
+ async function cloudRequest(method,body){const res=await fetch('/api/data',{method,credentials:'same-origin',headers:{'Content-Type':'application/json',Accept:'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});if(res.status===401)throw new Error('انتهت جلسة الدخول. حدّث الصفحة وسجّل الدخول مجدداً.');if(!res.ok)throw new Error('تعذّرت مزامنة البيانات ('+res.status+')');return method==='GET'?res.json():res.json();}
+ const transactionKey=t=>[t.savedAt,t.serviceName,t.coins,t.usd,t.syp].join('|');
+ async function syncCloud(initial=false){if(!cloudReady&&!initial)return;if(cloudBusy){cloudQueued=true;return;}cloudBusy=true;try{const remote=await cloudRequest('GET');const localServices=JSON.parse(localStorage.getItem(STORAGE)||'[]');const localTransactions=JSON.parse(localStorage.getItem(HISTORY_STORAGE)||'[]');let mergedServices,mergedTransactions;
+  if(!remote.services.length&&!remote.transactions.length){mergedServices=localServices;mergedTransactions=localTransactions;}
+  else{const sm=new Map();[...(remote.services||[]),...(localServices||[])].forEach(x=>{if(x&&x.id)sm.set(String(x.id),x);});mergedServices=[...sm.values()];const tm=new Map();[...(remote.transactions||[]),...(localTransactions||[])].forEach(x=>{if(x)tm.set(transactionKey(x),x);});mergedTransactions=[...tm.values()].sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')));}
+  services=mergedServices;transactions=mergedTransactions;localStorage.setItem(STORAGE,JSON.stringify(services));localStorage.setItem(HISTORY_STORAGE,JSON.stringify(transactions));await cloudRequest('PUT',{services,transactions});
+  if(services.length&&!selectedId)selectedId=services[0].id;render();renderHistory();
+ }catch(e){console.error('Cloud sync:',e);const st=document.getElementById('rateStatus');if(st)st.textContent='تنبيه: تعذّرت مزامنة البيانات السحابية حالياً؛ رح تبقى التغييرات محفوظة محلياً مؤقتاً.';}finally{cloudBusy=false;if(cloudQueued){cloudQueued=false;syncCloud();}}}
+ async function startPrivateApp(){const gate=document.getElementById('loginGate'),wrap=document.getElementById('appWrap');try{const check=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});if(!check.ok)throw new Error('login');await syncCloud(true);cloudReady=true;wrap.classList.add('unlocked');gate.hidden=true;load();fetchRate();}catch(e){gate.hidden=false;wrap.classList.remove('unlocked');}}
+ document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('loginSubmit'),err=document.getElementById('loginError');btn.disabled=true;btn.textContent='جارٍ تسجيل الدخول…';err.textContent='';try{const res=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('loginUsername').value,password:document.getElementById('loginPassword').value})});const data=await res.json();if(!res.ok)throw new Error(data.error||'تعذّر تسجيل الدخول');await syncCloud(true);cloudReady=true;document.getElementById('appWrap').classList.add('unlocked');document.getElementById('loginGate').hidden=true;load();fetchRate();}catch(ex){err.textContent=ex.message||'حدث خطأ أثناء تسجيل الدخول';}finally{btn.disabled=false;btn.textContent='دخول';}});
+
  const fmt=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
  const num=v=>{if(typeof v==='number')return v;return Number(String(v??'').trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g,'.').replace(/٬/g,'').replace(/,/g,''));};
  function load(){try{services=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(!Array.isArray(services))services=[];}catch(e){services=[];}try{transactions=JSON.parse(localStorage.getItem(HISTORY_STORAGE)||'[]');if(!Array.isArray(transactions))transactions=[];}catch(e){transactions=[];}if(services.length)selectedId=services[0].id;render();renderHistory();}
- function save(){localStorage.setItem(STORAGE,JSON.stringify(services));}
+ function save(){localStorage.setItem(STORAGE,JSON.stringify(services));if(cloudReady)syncCloud();}
  function renderManageServices(){
   const host=$('manageServicesList');host.innerHTML='';
   if(!services.length){host.textContent='ما في خدمات مضافة حالياً.';return;}
@@ -222,17 +244,17 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   const capital=selected.reduce((n,x)=>n+Math.max(0,Number(x.costUsd)||0),0);const profit=selected.reduce((n,x)=>n+(Number(x.profitUsd)||0),0);
   $('historyCount').textContent=selected.length+' عملية';$('historyCapitalUsd').textContent='$'+fmt(capital);$('historyProfitUsd').textContent='$'+fmt(profit);$('historyCapitalSyp').textContent=rate>0?fmt(capital*rate):'—';$('historyProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
   if(!selected.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في شحنات محفوظة ضمن هالفترة.';host.append(e);return;}
-  selected.forEach(x=>{const card=document.createElement('div');card.className='transactions-item';const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,0)+' كوين';card.append(title,makeCopyButton(x.coins));const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2)+' · رأس المال: $'+fmt(x.costUsd,2);card.append(a);const b=document.createElement('div');b.textContent='الربح: $'+fmt(x.profitUsd,2);card.append(b);const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=transactions.filter(y=>y!==x);try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();}catch(e){alert('تعذر حذف الشحنة.');}});card.append(del);host.append(card);});
+  selected.forEach(x=>{const card=document.createElement('div');card.className='transactions-item';const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,0)+' كوين';card.append(title,makeCopyButton(x.coins));const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2)+' · رأس المال: $'+fmt(x.costUsd,2);card.append(a);const b=document.createElement('div');b.textContent='الربح: $'+fmt(x.profitUsd,2);card.append(b);const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=transactions.filter(y=>y!==x);try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف الشحنة.');}});card.append(del);host.append(card);});
  }
  $('historyPeriod').addEventListener('change',renderHistory);
- $('deleteAllHistory').addEventListener('click',()=>{if(!transactions.length)return;if(!confirm('متأكد من حذف جميع الشحنات المحفوظة نهائياً؟'))return;try{localStorage.setItem(HISTORY_STORAGE,'[]');transactions=[];renderHistory();}catch(e){alert('تعذر حذف السجلات.');}});
+ $('deleteAllHistory').addEventListener('click',()=>{if(!transactions.length)return;if(!confirm('متأكد من حذف جميع الشحنات المحفوظة نهائياً؟'))return;try{localStorage.setItem(HISTORY_STORAGE,'[]');transactions=[];renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف السجلات.');}});
  $('saveTransaction').addEventListener('click',function(){
   const s=getSelected(),usd=num($('amountUsd').value),syp=num($('amountSyp').value),coins=s&&usd>0?usd/s.sell*s.coins:0;
   if(!s||!(usd>0)||!(coins>0)||!(syp>0)){$('saveStatus').textContent='أدخل المبلغ بالدولار وتأكد من توفر قيمة الليرة قبل الحفظ.';return;}
   const cost=coins/s.coins*s.buy,profit=usd-cost;
   const record={serviceName:s.name||'شحنة',serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,costUsd:cost,profitUsd:profit,savedAt:new Date().toISOString()};
   const next=transactions.slice();next.unshift(record);
-  try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
+  try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
   catch(err){$('saveStatus').textContent='تعذّر الحفظ؛ مساحة التخزين غير كافية.';}
  });
 
@@ -269,7 +291,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    rateLoading=false;
   }
  }
- load();fetchRate();setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchRate();});
+ startPrivateApp();setInterval(()=>{if(cloudReady)syncCloud();},60000);setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady)fetchRate();});
 })();
 </script>
 </body></html>
