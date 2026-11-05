@@ -69,6 +69,8 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 .settings-account-note{padding:8px 4px 0}
 .settings-account-note .note{margin:0}
 
+
+.quick-edit-hint{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 14px}.press-edit-modal{z-index:40}.press-edit-modal .modal{width:min(480px,100%)}
 </style>
 </head>
 <body>
@@ -163,7 +165,24 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
   </section>
 </div>
  </div>
-</div><script>
+</div>
+<div class="modal-backdrop press-edit-modal" id="quickEditModal" role="dialog" aria-modal="true" aria-labelledby="quickEditTitle">
+ <div class="modal">
+  <div class="modal-head"><h2 id="quickEditTitle">تعديل التطبيق</h2><button type="button" class="icon-btn" id="quickEditClose" aria-label="إغلاق">×</button></div>
+  <p class="quick-edit-hint">عدّل الاسم أو عدد الكوينزات أو أسعار الشراء والبيع، ثم احفظ التغييرات.</p>
+  <form id="quickEditForm">
+   <div class="grid">
+    <div class="field full"><label for="quickEditName">اسم التطبيق</label><input id="quickEditName" maxlength="60" required></div>
+    <div class="field full"><label for="quickEditCoins">عدد الكوينزات</label><input id="quickEditCoins" inputmode="decimal" required></div>
+    <div class="field"><label for="quickEditBuy">سعر الشراء بالدولار</label><input id="quickEditBuy" inputmode="decimal" required></div>
+    <div class="field"><label for="quickEditSell">سعر البيع بالدولار</label><input id="quickEditSell" inputmode="decimal" required></div>
+   </div>
+   <div class="actions"><button class="primary" type="submit">حفظ التعديلات</button><button class="secondary" type="button" id="quickEditCancel">إلغاء</button></div>
+   <div class="status" id="quickEditStatus" aria-live="polite"></div>
+  </form>
+ </div>
+</div>
+<script>
 (function(){
  const $=id=>document.getElementById(id);
  const STORAGE='alhloo_coin_shipping_services_v1';
@@ -218,11 +237,43 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    if(s.image){im.src=s.image;}else{im.alt='₵';im.style.objectFit='contain';im.style.padding='25px';}
    const info=document.createElement('div');info.className='sinfo';
    const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
-   const details=document.createElement('span');details.textContent=fmt(s.coins,0)+' كوين · اضغط لفتح الحاسبة';
-   info.append(title,details);b.append(im,info);b.addEventListener('click',()=>{selectedId=s.id;openCalculator();});host.append(b);
+   const details=document.createElement('span');details.textContent=fmt(s.coins,0)+' كوين · ضغطة قصيرة للحاسبة · مطوّلة للتعديل';
+   info.append(title,details);b.append(im,info);
+   let pressTimer=null,longPressed=false,pressStartX=0,pressStartY=0;
+   const cancelPress=()=>{if(pressTimer!==null){clearTimeout(pressTimer);pressTimer=null;}};
+   b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;longPressed=false;pressStartX=e.clientX;pressStartY=e.clientY;cancelPress();pressTimer=setTimeout(()=>{pressTimer=null;longPressed=true;openQuickEdit(s.id);},750);});
+   b.addEventListener('pointermove',e=>{if(pressTimer!==null&&(Math.abs(e.clientX-pressStartX)>12||Math.abs(e.clientY-pressStartY)>12))cancelPress();});
+   ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,cancelPress));
+   b.addEventListener('click',e=>{if(longPressed){e.preventDefault();e.stopPropagation();longPressed=false;return;}selectedId=s.id;openCalculator();});
+   host.append(b);
   });
   $('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();$('saveTransaction').disabled=!getSelected();renderManageServices();calculate();
  }
+ let quickEditingServiceId=null;
+ function openQuickEdit(id){
+  const s=services.find(x=>String(x.id)===String(id));if(!s)return;
+  quickEditingServiceId=s.id;
+  $('quickEditName').value=s.name||'';
+  $('quickEditCoins').value=s.coins??'';
+  $('quickEditBuy').value=s.buy??'';
+  $('quickEditSell').value=s.sell??'';
+  $('quickEditStatus').textContent='';
+  $('quickEditModal').classList.add('open');document.body.classList.add('modal-open');
+ }
+ function closeQuickEdit(){ $('quickEditModal').classList.remove('open');document.body.classList.remove('modal-open');quickEditingServiceId=null; }
+ $('quickEditClose').addEventListener('click',closeQuickEdit);
+ $('quickEditCancel').addEventListener('click',closeQuickEdit);
+ $('quickEditModal').addEventListener('click',e=>{if(e.target===$('quickEditModal'))closeQuickEdit();});
+ $('quickEditForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('quickEditName').value.trim(),coins=num($('quickEditCoins').value),buy=num($('quickEditBuy').value),sell=num($('quickEditSell').value);
+  if(!name||!(coins>0&&buy>=0&&sell>0)){ $('quickEditStatus').textContent='تحقق من الاسم وعدد الكوينزات وأسعار الشراء والبيع.';return; }
+  const before=services.slice(),exists=services.some(x=>String(x.id)===String(quickEditingServiceId));
+  if(!exists){$('quickEditStatus').textContent='التطبيق لم يعد موجوداً.';return;}
+  services=services.map(x=>String(x.id)===String(quickEditingServiceId)?Object.assign({},x,{name,coins,buy,sell}):x);
+  try{save();render();if(String(selectedId)===String(quickEditingServiceId))$('selectedName').textContent=name+' · '+fmt(coins,0)+' كوين';closeQuickEdit();}
+  catch(err){services=before;$('quickEditStatus').textContent='تعذّر حفظ التعديلات.';}
+ });
  function openCalculator(){if($('settingsModal').classList.contains('open'))closeSettings();$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');window.history.pushState({appView:'calculator'},'','#calculator');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();saveUiState();window.scrollTo({top:0,behavior:'smooth'});}
  function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');saveUiState({view:'home'});window.scrollTo({top:0,behavior:'smooth'});}
  function showSettingsMenu(){ $('settingsMenu').style.display='grid'; document.querySelectorAll('.settings-page').forEach(p=>p.classList.remove('active')); $('settingsBack').style.display='none'; $('settingsTitle').textContent='إعدادات التطبيق'; }
