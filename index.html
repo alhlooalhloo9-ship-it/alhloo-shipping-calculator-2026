@@ -57,6 +57,18 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 @media(max-width:560px){.wrap{padding:17px 12px 35px}header{align-items:flex-start}.rate{min-width:125px;padding:8px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:15px}.results{grid-template-columns:1fr 1fr}.result strong{font-size:17px}}
 
 #loginGate{display:none;position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 0%,#1b3650,#08111f 70%)}#loginGate[hidden]{display:none}#authChecking{color:#d7e3f2;font-size:14px;text-align:center}.login-card{display:none;width:min(420px,100%);padding:24px;background:#121d30;border:1px solid #344963;border-radius:20px;box-shadow:0 20px 70px #0008}.login-card h2{margin:0 0 8px}.login-card p{color:#a9b8cb;font-size:13px;line-height:1.7}.login-card label{display:block;margin:14px 0 6px;font-size:13px}.login-card input{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid #3a506d;background:#0b1627;color:#fff;font:inherit}.login-card button{width:100%;margin-top:16px}.login-error{color:#ff9da5;min-height:20px;font-size:13px;margin-top:9px}.wrap{display:none}.wrap.unlocked{display:block}
+
+.settings-menu{display:grid;gap:11px}
+.settings-category{width:100%;display:flex;align-items:center;gap:12px;text-align:right;padding:14px;background:#0c1728;border:1px solid #344761;color:var(--text);border-radius:14px;min-height:76px}
+.settings-category:active{border-color:var(--accent);transform:scale(.995)}
+.settings-category>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.settings-category strong{font-size:15px}.settings-category small{font-size:12px;color:var(--muted);font-weight:400}
+.settings-category>b{font-size:24px;color:var(--muted);font-weight:400}
+.settings-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#1b3046;color:var(--accent);font-size:22px;flex:none}
+.settings-page{display:none}.settings-page.active{display:block}
+.settings-account-note{padding:8px 4px 0}
+.settings-account-note .note{margin:0}
+
 </style>
 </head>
 <body>
@@ -105,14 +117,22 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 </div>
 <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
  <div class="modal">
-  <div class="modal-head"><h2 id="settingsTitle">إعدادات التطبيق</h2><button type="button" class="icon-btn" id="closeSettings" aria-label="إغلاق">×</button></div>
-  <section class="panel">
+  <div class="modal-head"><div style="display:flex;align-items:center;gap:9px"><button type="button" class="secondary small" id="settingsBack" style="display:none">← رجوع</button><h2 id="settingsTitle">إعدادات التطبيق</h2></div><button type="button" class="icon-btn" id="closeSettings" aria-label="إغلاق">×</button></div>
+  <div id="settingsMenu" class="settings-menu">
+   <button type="button" class="settings-category" data-settings-page="privacy"><span class="settings-icon">◉</span><span><strong>الخصوصية</strong><small>إخفاء الأرباح وتكلفة الكوينزات</small></span><b>‹</b></button>
+   <button type="button" class="settings-category" data-settings-page="services"><span class="settings-icon">▣</span><span><strong>إدارة الخدمات</strong><small>إضافة التطبيقات وتعديل الباقات والأسعار</small></span><b>‹</b></button>
+   <button type="button" class="settings-category" data-settings-page="history"><span class="settings-icon">▤</span><span><strong>الشحنات والإحصائيات</strong><small>عرض السجل والإحصائيات وحذف الشحنات</small></span><b>‹</b></button>
+   <button type="button" class="settings-category" data-settings-page="exchange"><span class="settings-icon">⇄</span><span><strong>سعر الصرف</strong><small>السعر الحالي ومصدر التحديث</small></span><b>‹</b></button>
+   <div class="settings-account-note">  <p class="note">بياناتك محفوظة بحسابك الخاص وبتتزامن بين المتصفحات والأجهزة بعد تسجيل الدخول.</p></div>
+  </div>
+  <div id="settingsPage-privacy" class="settings-page"><section class="panel">
    <div class="panel-head"><h2>الخصوصية</h2><span class="hint">إخفاء مبالغ الأرباح عن الأنظار</span></div>
    <div class="privacy-setting"><input type="checkbox" id="hideProfitsToggle"><label for="hideProfitsToggle">إخفاء الأرباح</label></div>
    <div class="privacy-setting" style="margin-top:9px"><input type="checkbox" id="hideCostsToggle"><label for="hideCostsToggle">إخفاء تكلفة الكوينزات</label></div>
    <p class="note">يمكنك إظهار أو إخفاء الأرباح وتكلفة الكوينزات من هنا. الإخفاء لا يغيّر الحسابات أو البيانات المحفوظة.</p>
   </section>
-  <section class="panel">
+</div>
+  <div id="settingsPage-services" class="settings-page">  <section class="panel">
  <div class="panel-head"><h2>إضافة خدمة شحن</h2><span class="hint">احفظ باقة الكوينزات وأسعارها</span></div>
  <form id="serviceForm">
   <div class="grid">
@@ -128,18 +148,20 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 
 
 <section class="panel" style="margin-top:17px"><div class="panel-head"><h2>إدارة التطبيقات والخدمات</h2></div><div id="manageServicesList" class="history-list"></div></section>
-  <section class="panel" style="margin-top:17px">
+</div>
+  <div id="settingsPage-history" class="settings-page">  <section class="panel" style="margin-top:17px">
    <div class="panel-head"><h2>الشحنات المحفوظة والإحصائيات</h2><span class="hint" id="historyCount">0 عملية</span></div>
    <div class="field"><label for="historyPeriod">الفترة المطلوبة</label><select id="historyPeriod"><option value="day">اليوم</option><option value="week">هذا الأسبوع</option><option value="month">هذا الشهر</option></select></div>
    <div class="results" style="margin-top:12px"><div class="result"><span>رأس المال بالدولار</span><strong id="historyCapitalUsd">$0.00</strong></div><div class="result"><span>إجمالي الربح بالدولار</span><strong id="historyProfitUsd">$0.00</strong></div><div class="result"><span>رأس المال بالليرة الجديدة</span><strong id="historyCapitalSyp">—</strong></div><div class="result"><span>إجمالي الربح بالليرة الجديدة</span><strong id="historyProfitSyp">—</strong></div></div>
    <div id="historyList" class="history-list" style="margin-top:12px"></div><div class="actions"><button type="button" class="danger small" id="deleteAllHistory">حذف كل الشحنات المحفوظة</button></div><p class="note">الأسبوع محسوب من الاثنين إلى الأحد. رأس المال هو مجموع تكلفة الشحنات، والربح هو مجموع الأرباح المسجلة.</p>
   </section>
-  <section class="panel" style="margin-top:17px">
+</div>
+  <div id="settingsPage-exchange" class="settings-page">  <section class="panel" style="margin-top:17px">
    <div class="panel-head"><h2>سعر الصرف التلقائي</h2></div>
    <div class="rate" style="text-align:right"><strong id="rateValue">—</strong><small>ليرة سورية جديدة لكل دولار</small></div>
    <div class="status" id="rateStatus">جارٍ جلب سعر الصرف…</div>
   </section>
-  <p class="note">بياناتك محفوظة بحسابك الخاص وبتتزامن بين المتصفحات والأجهزة بعد تسجيل الدخول.</p>
+</div>
  </div>
 </div><script>
 (function(){
@@ -203,12 +225,16 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  }
  function openCalculator(){if($('settingsModal').classList.contains('open'))closeSettings();$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');window.history.pushState({appView:'calculator'},'','#calculator');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();saveUiState();window.scrollTo({top:0,behavior:'smooth'});}
  function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');saveUiState({view:'home'});window.scrollTo({top:0,behavior:'smooth'});}
- function openSettings(){if(!$('settingsModal').classList.contains('open'))window.history.pushState({appView:'settings'},'','#settings');$('hideProfitsToggle').checked=hideProfits;$('hideCostsToggle').checked=hideCosts;$('settingsModal').classList.add('open');document.body.classList.add('modal-open');saveUiState({modal:'settings'});renderHistory();}
+ function showSettingsMenu(){ $('settingsMenu').style.display='grid'; document.querySelectorAll('.settings-page').forEach(p=>p.classList.remove('active')); $('settingsBack').style.display='none'; $('settingsTitle').textContent='إعدادات التطبيق'; }
+ function openSettingsPage(name){ $('settingsMenu').style.display='none'; document.querySelectorAll('.settings-page').forEach(p=>p.classList.toggle('active',p.id==='settingsPage-'+name)); $('settingsBack').style.display='inline-block'; const titles={privacy:'الخصوصية',services:'إدارة الخدمات',history:'الشحنات والإحصائيات',exchange:'سعر الصرف'}; $('settingsTitle').textContent=titles[name]||'الإعدادات'; if(name==='history')renderHistory(); }
+ function openSettings(){if(!$('settingsModal').classList.contains('open'))window.history.pushState({appView:'settings'},'','#settings');$('hideProfitsToggle').checked=hideProfits;$('hideCostsToggle').checked=hideCosts;showSettingsMenu();$('settingsModal').classList.add('open');document.body.classList.add('modal-open');saveUiState({modal:'settings'});}
  $('hideProfitsToggle').addEventListener('change',()=>{hideProfits=$('hideProfitsToggle').checked;try{localStorage.setItem(HIDE_PROFITS_STORAGE,hideProfits?'1':'0');}catch(e){}calculate();renderHistory();});
  $('hideCostsToggle').addEventListener('change',()=>{hideCosts=$('hideCostsToggle').checked;try{localStorage.setItem(HIDE_COSTS_STORAGE,hideCosts?'1':'0');}catch(e){}calculate();renderHistory();});
  function closeSettings(){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');saveUiState({modal:null});}
  function getSelected(){return services.find(s=>s.id===selectedId)||null;}
  $('settingsBtn').addEventListener('click',openSettings);
+ $('settingsBack').addEventListener('click',showSettingsMenu);
+ document.querySelectorAll('[data-settings-page]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsPage)));
  $('closeSettings').addEventListener('click',closeSettings);
  $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
  $('backHome').addEventListener('click',()=>{if(location.hash==='#calculator'||location.hash==='#settings')window.history.back();else showHome();});
