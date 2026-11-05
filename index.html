@@ -297,17 +297,29 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  $('backHome').addEventListener('click',()=>{if(location.hash==='#calculator'||location.hash==='#settings')window.history.back();else showHome();});
  const initialUi=readUiState();const initialView=initialUi&&initialUi.view==='calculator'&&services.some(s=>String(s.id)===String(initialUi.selectedId))?'calculator':'home';
  window.history.replaceState({appView:initialView},'',initialView==='calculator'?'#calculator':'#home');
- if(initialView==='home')window.history.pushState({appView:'home',homeGuard:true},'','#home');
+ window.history.pushState({appView:'home',homeGuard:true},'','#home');
  let homeBackArmedAt=0,homeBackToastTimer=null;
  function showHomeBackToast(){const toast=$('backExitToast');toast.classList.add('show');clearTimeout(homeBackToastTimer);homeBackToastTimer=setTimeout(()=>toast.classList.remove('show'),1900);}
+ function resetHomeExitGuard(){homeBackArmedAt=0;window.history.pushState({appView:'home',homeGuard:true},'','#home');}
  window.addEventListener('popstate',e=>{
-  if($('settingsModal').classList.contains('open')){const activeSettingsPage=document.querySelector('.settings-page.active');if(activeSettingsPage){showSettingsMenu();return;}closeSettings(true);return;}
-  if(e.state&&e.state.appView==='calculator'&&getSelected()){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');saveUiState({view:'calculator'});homeBackArmedAt=0;return;}
+  if($('settingsModal').classList.contains('open')){
+   const activeSettingsPage=document.querySelector('.settings-page.active');
+   if(activeSettingsPage){showSettingsMenu();homeBackArmedAt=0;return;}
+   closeSettings(true);
+   showHome();
+   homeBackArmedAt=0;
+   window.history.pushState({appView:'home',homeGuard:true},'','#home');
+   return;
+  }
+  if(e.state&&e.state.appView==='calculator'&&getSelected()){
+   $('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');saveUiState({view:'calculator'});homeBackArmedAt=0;return;
+  }
   showHome();
-  if(e.state&&e.state.homeGuard)return;
   const now=Date.now();
   if(homeBackArmedAt&&now-homeBackArmedAt<=2000){homeBackArmedAt=0;return;}
-  homeBackArmedAt=now;window.history.pushState({appView:'home',homeGuard:true},'','#home');showHomeBackToast();
+  homeBackArmedAt=now;
+  window.history.pushState({appView:'home',homeGuard:true},'','#home');
+  showHomeBackToast();
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settingsModal').classList.contains('open'))window.history.back();});
  $('serviceForm').addEventListener('submit',async e=>{
