@@ -54,6 +54,7 @@ body.modal-open{overflow:hidden}
 .history-list{display:grid;gap:9px}.history-item{padding:11px;border:1px solid var(--line);border-radius:12px;background:#0c1728;line-height:1.8;font-size:13px}
 .note{font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0}.status{font-size:12px;color:var(--muted);margin-top:8px}.status.error{color:#ff9ca4}.privacy-setting{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #344761;border-radius:12px;background:#0c1728}.privacy-setting input{width:20px;min-height:20px;accent-color:var(--accent)}.privacy-setting label{flex:1;cursor:pointer}.profit-hidden{letter-spacing:3px;color:var(--muted)!important}
 footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
+#backExitToast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2000;padding:11px 18px;border:1px solid #3a506d;border-radius:12px;background:#18263c;color:#f4f7fb;font-size:13px;box-shadow:0 8px 28px #0008;opacity:0;pointer-events:none;transition:opacity .18s;white-space:nowrap}#backExitToast.show{opacity:1}
 @media(max-width:560px){.wrap{padding:17px 12px 35px}header{align-items:flex-start}.rate{min-width:125px;padding:8px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:15px}.results{grid-template-columns:1fr 1fr}.result strong{font-size:17px}}
 
 #loginGate{display:none;position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 0%,#1b3650,#08111f 70%)}#loginGate[hidden]{display:none}#authChecking{color:#d7e3f2;font-size:14px;text-align:center}.login-card{display:none;width:min(420px,100%);padding:24px;background:#121d30;border:1px solid #344963;border-radius:20px;box-shadow:0 20px 70px #0008}.login-card h2{margin:0 0 8px}.login-card p{color:#a9b8cb;font-size:13px;line-height:1.7}.login-card label{display:block;margin:14px 0 6px;font-size:13px}.login-card input{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid #3a506d;background:#0b1627;color:#fff;font:inherit}.login-card button{width:100%;margin-top:16px}.login-error{color:#ff9da5;min-height:20px;font-size:13px;margin-top:9px}.wrap{display:none}.wrap.unlocked{display:block}
@@ -116,6 +117,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  </section>
 </main>
 <footer>تُحفظ الخدمات على هذا الجهاز والمتصفح فقط.</footer>
+<div id="backExitToast" role="status" aria-live="polite">اضغط رجوع مرة ثانية للخروج</div>
 </div>
 <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
  <div class="modal">
@@ -295,7 +297,18 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
  $('backHome').addEventListener('click',()=>{if(location.hash==='#calculator'||location.hash==='#settings')window.history.back();else showHome();});
  const initialUi=readUiState();const initialView=initialUi&&initialUi.view==='calculator'&&services.some(s=>String(s.id)===String(initialUi.selectedId))?'calculator':'home';
  window.history.replaceState({appView:initialView},'',initialView==='calculator'?'#calculator':'#home');
- window.addEventListener('popstate',e=>{if($('settingsModal').classList.contains('open')){const activeSettingsPage=document.querySelector('.settings-page.active');if(activeSettingsPage){showSettingsMenu();return;}closeSettings(true);return;}if(e.state&&e.state.appView==='calculator'){if(getSelected()){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');saveUiState({view:'calculator'});}else showHome();}else showHome();});
+ if(initialView==='home')window.history.pushState({appView:'home',homeGuard:true},'','#home');
+ let homeBackArmedAt=0,homeBackToastTimer=null;
+ function showHomeBackToast(){const toast=$('backExitToast');toast.classList.add('show');clearTimeout(homeBackToastTimer);homeBackToastTimer=setTimeout(()=>toast.classList.remove('show'),1900);}
+ window.addEventListener('popstate',e=>{
+  if($('settingsModal').classList.contains('open')){const activeSettingsPage=document.querySelector('.settings-page.active');if(activeSettingsPage){showSettingsMenu();return;}closeSettings(true);return;}
+  if(e.state&&e.state.appView==='calculator'&&getSelected()){$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');saveUiState({view:'calculator'});homeBackArmedAt=0;return;}
+  showHome();
+  if(e.state&&e.state.homeGuard)return;
+  const now=Date.now();
+  if(homeBackArmedAt&&now-homeBackArmedAt<=2000){homeBackArmedAt=0;return;}
+  homeBackArmedAt=now;window.history.pushState({appView:'home',homeGuard:true},'','#home');showHomeBackToast();
+ });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settingsModal').classList.contains('open'))window.history.back();});
  $('serviceForm').addEventListener('submit',async e=>{
   e.preventDefault();
