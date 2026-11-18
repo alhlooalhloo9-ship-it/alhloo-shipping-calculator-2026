@@ -239,7 +239,7 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
    if(s.image){im.src=s.image;}else{im.alt='₵';im.style.objectFit='contain';im.style.padding='25px';}
    const info=document.createElement('div');info.className='sinfo';
    const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
-   const details=document.createElement('span');details.textContent='الحد الأدنى: '+fmt(s.coins,0)+' كوين · السعر: 
+   const details=document.createElement('span');details.textContent='الحد الأدنى: '+fmt(s.coins,0)+' كوين · السعر: $'+fmt(s.sell,2);
    info.append(title,details);b.append(im,info);
    let pressTimer=null,longPressed=false,pressStartX=0,pressStartY=0;
    const cancelPress=()=>{if(pressTimer!==null){clearTimeout(pressTimer);pressTimer=null;}};
