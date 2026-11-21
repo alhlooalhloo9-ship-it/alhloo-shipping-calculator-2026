@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 
 function cookieOptions() {
-  return 'Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800';
+  return 'Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000';
 }
 function sign(value) {
   return crypto.createHmac('sha256', process.env.SESSION_SECRET).update(value).digest('base64url');
 }
 export function setSession(res, username) {
-  const payload = Buffer.from(JSON.stringify({u:username, exp:Date.now()+7*24*60*60*1000})).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({u:username, exp:Date.now()+365*24*60*60*1000})).toString('base64url');
   const token = payload + '.' + sign(payload);
   res.setHeader('Set-Cookie', 'coin_session='+token+'; '+cookieOptions());
 }
