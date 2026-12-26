@@ -110,7 +110,9 @@ var rate=parseFloat(localStorage.getItem(RATE))||155;
 var current=null,editIndex=-1,imgData='';
 function save(){localStorage.setItem(KEY,JSON.stringify(apps));}
 function $(id){return document.getElementById(id);}
-function show(id){['home','calc','settings','ledger'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});window.scrollTo(0,0);}
+function show(id){['home','calc','settings','ledger'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});window.scrollTo(0,0);
+ if(id!=='home'&&history.state!=='inner')history.pushState('inner','');}
+window.addEventListener('popstate',function(){render();['home','calc','settings','ledger'].forEach(function(s){$(s).classList.toggle('hidden',s!=='home');});});
 function render(){
  var g=$('grid');g.innerHTML='';
  apps.forEach(function(a,i){
@@ -146,8 +148,8 @@ $('inUsd').addEventListener('input',function(){sync('usd');});
 $('inSyp').addEventListener('input',function(){sync('syp');});
 $('inCoins').addEventListener('input',function(){this.value=this.value.replace(/[^0-9.]/g,'');sync('coins');});
 $('settingsBtn').onclick=function(){render();show('settings');};
-$('backBtn').onclick=function(){show('home');};
-$('backBtn2').onclick=function(){render();show('home');};
+$('backBtn').onclick=function(){history.back();};
+$('backBtn2').onclick=function(){history.back();};
 $('rate').addEventListener('input',function(){rate=parseFloat(this.value)||0;localStorage.setItem(RATE,rate);});
 $('fImg').addEventListener('change',function(){
  var f=this.files[0];if(!f)return;var r=new FileReader();
@@ -189,7 +191,7 @@ function renderLedger(){
   l.appendChild(r);});
 }
 $('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
-$('backBtn3').onclick=function(){render();show('home');};
+$('backBtn3').onclick=function(){history.back();};
 $('clearOps').onclick=function(){if(confirm('حذف كل العمليات المحفوظة؟')){localStorage.removeItem(OPS);renderLedger();}};
 $('exportOps').onclick=function(){
  var lines=getOps().map(function(o){var d=new Date(o.t);return d.toLocaleDateString('en-GB')+' | '+o.app+' | '+o.coins+' كوينز | '+o.syp+' ل.س | ربح $'+o.profit.toFixed(3);});
