@@ -40,13 +40,36 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .calc-note{color:#9db4d0;font-size:13px;margin:10px 0}
 .bottom-nav{display:flex;justify-content:space-around;border-top:1px solid rgba(255,255,255,.12);padding-top:10px;color:#8b93b8;font-size:12px}
 .bottom-nav .active{color:#c084fc}
-</style></head><body>
-<div class="top"><div><h1>شحن الكوينزات</h1><div class="sub">اختر التطبيق اللي بدك تحسب عليه</div></div>
-<span><button id="ledgerBtn">🗂️ الحافظة</button> <button id="settingsBtn">⚙️ الإعدادات</button></span></div>
 
+.home-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.hello{font-size:21px;font-weight:900}.hello-sub{color:#9db4d0;font-size:13px}
+.head-side{display:flex;gap:8px;align-items:center}
+.balance-pill{background:#12263f;border:1px solid #1e3a5c;border-radius:999px;padding:6px 12px}
+.avatar{background:linear-gradient(135deg,#7c3aed,#38bdf8);border-radius:50%;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center}
+.search-row{display:flex;gap:10px;margin-bottom:16px}.search-row input{flex:1;border-radius:14px}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:18px}
+.link-btn{background:none;color:#38bdf8;padding:0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile{background:#12263f;border:1px solid #1e3a5c;border-radius:18px;padding:14px 6px 10px;text-align:center;cursor:pointer}
+.tile img{width:58px;height:58px;object-fit:cover;border-radius:16px;background:linear-gradient(135deg,#7c3aed,#ec4899)}
+.tile .name{font-size:15px;font-weight:700;margin-top:8px}
+.promo{margin-top:18px;border-radius:20px;padding:18px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#4c1d95,#7c3aed,#2563eb)}
+.promo-title{font-size:24px;font-weight:900}
+.promo-btn{margin-top:10px;background:#fff;color:#1e3a8a;border-radius:999px;font-weight:800;padding:8px 22px}
+.promo-coins{font-size:34px;text-align:center}
+.home-nav{margin-top:18px;background:#0d1d33;border-radius:18px;padding:12px 0}
+</style></head><body>
 <section id="home">
- <div class="grid" id="grid"></div>
+ <div class="home-head">
+  <div><div class="hello">مرحباً 👋</div><div class="hello-sub">اختر التطبيق واشحن عملاتك</div></div>
+  <div class="head-side"><span class="balance-pill">🪙 <span id="balancePill">0</span> <b>+</b></span><span class="avatar">👤</span></div>
+ </div>
+ <div class="search-row"><button id="settingsBtn" class="icon-btn">⚙️</button><input id="appSearch" placeholder="ابحث عن تطبيق... 🔍"></div>
+ <div class="sec-head"><strong>كل التطبيقات</strong><button id="ledgerBtn" class="link-btn">الحافظة 🗂️</button></div>
+ <div class="grid3" id="grid"></div>
  <p class="note" id="emptyNote"></p>
+ <div class="promo"><div><div class="promo-title">خصم 20%</div><div>على أول عملية شحن</div><button class="promo-btn" id="promoBtn">اشحن الآن</button></div><div class="promo-coins">🪙🪙<br>🪙</div></div>
+ <div class="bottom-nav home-nav"><span class="active">🏠<br>الرئيسية</span><span id="navApps">▦<br>التطبيقات</span><span id="navLedger">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
 </section>
 
 <section id="calc" class="hidden">
@@ -131,8 +154,8 @@ window.addEventListener('popstate',function(){render();['home','calc','settings'
 function render(){
  var g=$('grid');g.innerHTML='';
  apps.forEach(function(a,i){
-  var d=document.createElement('div');d.className='card';
-  d.innerHTML=(a.img?'<img src="'+a.img+'">':'<img alt="">')+'<div class="name"></div><div class="min">الحد الأدنى: '+Number(a.min||0).toLocaleString('en-US')+' كوينز</div>';
+  var d=document.createElement('div');d.className='tile';d.dataset.name=a.name;
+  d.innerHTML=(a.img?'<img src="'+a.img+'">':'<img alt="">')+'<div class="name"></div>';
   d.querySelector('.name').textContent=a.name;
   d.onclick=function(){openCalc(i);};g.appendChild(d);
  });
@@ -219,6 +242,15 @@ $('saveOp').onclick=function(){
  var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});
  localStorage.setItem(OPS,JSON.stringify(ops));
  this.textContent='انحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='💾 حفظ العملية بالحافظة';},1500);};
+
+
+$('appSearch').addEventListener('input',function(){var q=this.value.trim();
+ document.querySelectorAll('.tile').forEach(function(t){t.style.display=t.dataset.name.includes(q)?'':'none';});});
+$('promoBtn').onclick=function(){if(apps.length)openCalc(0);};
+$('navLedger').onclick=function(){renderLedger();show('ledger');};
+$('navSettings').onclick=function(){render();show('settings');};
+$('navApps').onclick=function(){window.scrollTo(0,0);};
+(function(){var ops=getOps();$('balancePill').textContent=ops.reduce(function(s,o){return s+o.profit;},0).toFixed(2);})();
 
 render();
 </script></body></html>
