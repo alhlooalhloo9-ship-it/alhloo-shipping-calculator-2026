@@ -42,7 +42,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .bottom-nav .active{color:#c084fc}
 </style></head><body>
 <div class="top"><div><h1>شحن الكوينزات</h1><div class="sub">اختر التطبيق اللي بدك تحسب عليه</div></div>
-<button id="settingsBtn">⚙️ الإعدادات</button></div>
+<span><button id="ledgerBtn">🗂️ الحافظة</button> <button id="settingsBtn">⚙️ الإعدادات</button></span></div>
 
 <section id="home">
  <div class="grid" id="grid"></div>
@@ -51,7 +51,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 
 <section id="calc" class="hidden">
  <div class="calc-screen">
-  <div class="calc-top"><button id="backBtn" class="icon-btn">🔔</button><strong id="calcName">SUGO</strong><span class="coin-emoji">🪙</span></div>
+  <div class="calc-top"><button id="backBtn" class="icon-btn">←</button><strong id="calcName">SUGO</strong><span class="coin-emoji">🪙</span></div>
   <h2 class="calc-title">حاسبة شحن الكوينزات</h2>
   <div class="calc-sub">أدخل المبلغ لعرض الكوينزات</div>
   <div class="glow-box">
@@ -65,10 +65,21 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
     <div class="mini-card"><div class="mini-head"><span class="badge pink">ل.س</span><span>السوري<br><small>SYP</small></span></div><input id="inSyp" inputmode="decimal" placeholder="0"></div>
   </div>
   <div class="rate-line">⇄ <span id="rateLine"></span></div>
-  <button class="charge-btn" id="copyCoins">اشحن الآن 🪙</button>
+  <button class="charge-btn" id="copyCoins">اشحن الآن 🪙</button><button class="charge-btn" id="saveOp" style="margin-top:10px;background:linear-gradient(90deg,#059669,#0ea5a4)">💾 حفظ العملية بالحافظة</button>
   <div class="calc-note">🛡️ سيتم نسخ عدد الكوينزات فوراً</div>
   <div class="bottom-nav"><span class="active">🏠<br>الرئيسية</span><span>🎁<br>المكافآت</span><span>👛<br>المحفظة</span><span>👤<br>حسابي</span></div>
  </div>
+</section>
+
+<section id="ledger" class="hidden">
+ <div class="row" style="margin:0 0 12px"><button id="backBtn3">← رجوع</button><strong style="font-size:20px;align-self:center">🗂️ حافظة العمليات</strong></div>
+ <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
+  <div class="card"><div class="name" id="sumDay">0</div><div class="min">ربح اليوم $</div><div class="min" id="coinsDay"></div></div>
+  <div class="card"><div class="name" id="sumWeek">0</div><div class="min">ربح الأسبوع $</div><div class="min" id="coinsWeek"></div></div>
+  <div class="card"><div class="name" id="sumMonth">0</div><div class="min">ربح الشهر $</div><div class="min" id="coinsMonth"></div></div>
+ </div>
+ <div class="panel"><h3 style="margin-top:0">كل العمليات المحفوظة</h3><div id="opList"></div>
+ <div class="row"><button id="exportOps">📋 نسخ الجدول</button><button class="danger" id="clearOps">حذف كل العمليات</button></div></div>
 </section>
 
 <section id="settings" class="hidden">
@@ -99,7 +110,7 @@ var rate=parseFloat(localStorage.getItem(RATE))||155;
 var current=null,editIndex=-1,imgData='';
 function save(){localStorage.setItem(KEY,JSON.stringify(apps));}
 function $(id){return document.getElementById(id);}
-function show(id){['home','calc','settings'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});window.scrollTo(0,0);}
+function show(id){['home','calc','settings','ledger'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});window.scrollTo(0,0);}
 function render(){
  var g=$('grid');g.innerHTML='';
  apps.forEach(function(a,i){
@@ -158,5 +169,39 @@ $('saveApp').onclick=function(){
  save();$('cancelEdit').click();render();alert('انحفظ التطبيق ✅');
 };
 $('copyCoins').onclick=function(){var v=$('inCoins').value.replace(/,/g,'');if(v&&navigator.clipboard)navigator.clipboard.writeText(v);this.textContent='تم نسخ الكوينزات ✅';var b=this;setTimeout(function(){b.textContent='اشحن الآن 🪙';},1500);};
+
+var OPS='coins_ops_v1';
+function getOps(){return JSON.parse(localStorage.getItem(OPS)||'[]');}
+function renderLedger(){
+ var ops=getOps(),now=new Date();
+ function period(days){var from=new Date(now);from.setHours(0,0,0,0);from.setDate(from.getDate()-(days-1));
+  var sel=ops.filter(function(o){return new Date(o.t)>=from;});
+  return {profit:sel.reduce(function(s,o){return s+o.profit;},0),coins:sel.reduce(function(s,o){return s+o.coins;},0),count:sel.length};}
+ [['Day',1],['Week',7],['Month',30]].forEach(function(p){var r=period(p[1]);
+  $('sum'+p[0]).textContent=r.profit.toFixed(3);
+  $('coins'+p[0]).textContent=r.count+' عملية · '+r.coins.toLocaleString('en-US')+' كوينز';});
+ var l=$('opList');l.innerHTML=ops.length?'':'<p class="note">ما في عمليات محفوظة بعد.</p>';
+ ops.slice().reverse().forEach(function(o,ri){
+  var i=ops.length-1-ri,d=new Date(o.t),r=document.createElement('div');r.className='app-row';
+  r.innerHTML='<span></span><button class="danger">حذف</button>';
+  r.querySelector('span').textContent=o.app+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س · ربح $'+o.profit.toFixed(3)+' · '+d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  r.querySelector('button').onclick=function(){var a=getOps();a.splice(i,1);localStorage.setItem(OPS,JSON.stringify(a));renderLedger();};
+  l.appendChild(r);});
+}
+$('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
+$('backBtn3').onclick=function(){render();show('home');};
+$('clearOps').onclick=function(){if(confirm('حذف كل العمليات المحفوظة؟')){localStorage.removeItem(OPS);renderLedger();}};
+$('exportOps').onclick=function(){
+ var lines=getOps().map(function(o){var d=new Date(o.t);return d.toLocaleDateString('en-GB')+' | '+o.app+' | '+o.coins+' كوينز | '+o.syp+' ل.س | ربح $'+o.profit.toFixed(3);});
+ if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));alert('اننسخ الجدول ✅');};
+$('saveOp').onclick=function(){
+ if(!current)return;
+ var usd=parseFloat($('inUsd').value)||0,coins=parseFloat($('inCoins').value.replace(/,/g,''))||0,syp=parseFloat($('inSyp').value)||0;
+ if(!coins||!usd){alert('احسب أول شي وبعدين احفظ.');return;}
+ var cost=current.sell>0?coins/current.coins*current.buy:0;
+ var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});
+ localStorage.setItem(OPS,JSON.stringify(ops));
+ this.textContent='انحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='💾 حفظ العملية بالحافظة';},1500);};
+
 render();
 </script></body></html>
