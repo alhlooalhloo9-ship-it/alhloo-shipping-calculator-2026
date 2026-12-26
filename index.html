@@ -1,503 +1,127 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101827">
-<meta name="description" content="حاسبة شحن الكوينزات وحساب التكلفة والربح مع تحويل تلقائي بين الدولار والليرة السورية.">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حاسبة شحن الكوينزات</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--panel2:#18263c;--line:#293a54;--text:#f4f7fb;--muted:#9aabc1;--accent:#57d6b1;--blue:#78a9ff;--danger:#ff7d86;--gold:#f4c66b}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#1b3650 0,transparent 48%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
-.wrap{width:min(920px,100%);margin:auto;padding:24px 16px 48px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#5de0bd,#278d91);display:grid;place-items:center;color:#071b20;font-weight:900;font-size:24px;box-shadow:0 8px 26px #32c7a333}
-h1{font-size:clamp(20px,4vw,28px);margin:0}.sub{color:var(--muted);font-size:13px;margin-top:4px}
-.rate{background:#102c2a;border:1px solid #28635b;border-radius:14px;padding:10px 13px;text-align:left;min-width:145px}.rate strong{display:block;color:var(--accent);font-size:17px;direction:ltr}.rate small{color:#a9c9c2;font-size:11px}
-.panel{background:linear-gradient(160deg,#152238,#101a2b);border:1px solid var(--line);border-radius:20px;padding:19px;margin:15px 0;box-shadow:0 14px 35px #0002}
-.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}h2{font-size:18px;margin:0}.hint{color:var(--muted);font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:13px;color:#c7d3e3}
-input,select{width:100%;min-height:47px;border:1px solid #344761;background:#0c1728;color:var(--text);border-radius:12px;padding:11px 13px;font:inherit;outline:none}
-input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #57d6b122}
-input[type=file]{padding:9px;font-size:12px}
-button{border:0;border-radius:12px;min-height:44px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
-.primary{background:linear-gradient(135deg,#66e0bd,#38b99d);color:#06251e}.secondary{background:#233650;color:#e8f0fa;border:1px solid #3a506d}.danger{background:#3a202b;color:#ffb1b6;border:1px solid #65333e}.small{min-height:34px;padding:6px 10px;font-size:12px}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
-.services{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
-.icon-btn{width:44px;height:44px;padding:0;background:#1b2b42;border:1px solid #354b68;color:#eaf2fc;font-size:21px;display:grid;place-items:center}
-.screen{display:none}.screen.active{display:block}
-.home-title{display:flex;align-items:center;justify-content:space-between;margin:24px 2px 14px}
-.home-title h2{font-size:19px}.count{font-size:12px;color:var(--muted)}
-.services.home-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
-.service.tile{min-height:150px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;padding:13px;gap:9px;background:linear-gradient(155deg,#172942,#0e192a)}
-.service.tile .thumb{width:100%;height:90px;object-fit:contain;background:#1b2b42}
-.service.tile .sinfo{width:100%}.service.tile .sinfo strong{font-size:15px}.service.tile .sinfo span{font-size:11px}
-.back-row{display:flex;align-items:center;gap:10px;margin:10px 0 16px}
-.modal-backdrop{position:fixed;inset:0;background:#030914d9;z-index:20;display:none;align-items:center;justify-content:center;padding:14px}
-.modal-backdrop.open{display:flex}
-.modal{width:min(620px,100%);max-height:90vh;overflow:auto;background:#111e31;border:1px solid #344963;border-radius:20px;padding:18px;box-shadow:0 25px 90px #0009}
-.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
-.modal .panel{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
-.home-empty{padding:30px 18px;text-align:center;color:var(--muted);border:1px dashed #3b4e68;border-radius:16px;line-height:1.8}
-body.modal-open{overflow:hidden}
-.service{border:1px solid var(--line);background:#0d192b;border-radius:15px;padding:12px;display:flex;gap:11px;align-items:center;cursor:pointer;text-align:right;min-width:0}
-.service.active{border-color:var(--accent);background:#12312f;box-shadow:inset 0 0 0 1px #57d6b155}
-.thumb{width:54px;height:54px;border-radius:12px;background:#233650;object-fit:cover;flex:none;display:grid;place-items:center;color:#91a5be;font-size:22px}
-.sinfo{min-width:0;flex:1}.sinfo strong{display:block;font-size:14px;overflow-wrap:anywhere}.sinfo span{display:block;color:var(--muted);font-size:12px;margin-top:4px}
-.empty{padding:18px;border:1px dashed #3b4e68;border-radius:14px;color:var(--muted);text-align:center;font-size:13px;grid-column:1/-1}
-.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.result{padding:13px;border:1px solid var(--line);border-radius:14px;background:#0c1728}.result span{display:block;color:var(--muted);font-size:12px}.result strong{display:block;font-size:20px;margin-top:5px;overflow-wrap:anywhere;direction:ltr;text-align:right}
-.coin-value-row{display:flex;align-items:center;justify-content:flex-end;gap:9px;direction:ltr;margin-top:5px}.coin-value-row strong{margin:0}.copy-coin{min-height:30px;padding:4px 9px;font-size:12px;white-space:nowrap;background:#233650;color:#e8f0fa;border:1px solid #3a506d}.copy-coin:active{transform:scale(.97)}
-.profit-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 16px;padding:11px;border:1px solid #286b59;border-radius:16px;background:linear-gradient(145deg,#102a28,#0c1d25)}.profit-top .result{border-color:#285448;background:#12312d;padding:10px}.profit-top .result span{font-size:12px;line-height:1.5}.profit-top .result strong{color:var(--accent);font-size:20px}
-@media(max-width:560px){.profit-top{gap:7px;padding:8px}.profit-top .result{padding:9px}.profit-top .result strong{font-size:17px}.profit-top .result span{font-size:11px}}
-.history-list{display:grid;gap:9px}.history-item{padding:11px;border:1px solid var(--line);border-radius:12px;background:#0c1728;line-height:1.8;font-size:13px}
-.note{font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0}.status{font-size:12px;color:var(--muted);margin-top:8px}.status.error{color:#ff9ca4}.privacy-setting{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #344761;border-radius:12px;background:#0c1728}.privacy-setting input{width:20px;min-height:20px;accent-color:var(--accent)}.privacy-setting label{flex:1;cursor:pointer}.profit-hidden{letter-spacing:3px;color:var(--muted)!important}
-footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
-#backExitToast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2000;padding:11px 18px;border:1px solid #3a506d;border-radius:12px;background:#18263c;color:#f4f7fb;font-size:13px;box-shadow:0 8px 28px #0008;opacity:0;pointer-events:none;transition:opacity .18s;white-space:nowrap}#backExitToast.show{opacity:1}
-@media(max-width:560px){.wrap{padding:17px 12px 35px}header{align-items:flex-start}.rate{min-width:125px;padding:8px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:15px}.results{grid-template-columns:1fr 1fr}.result strong{font-size:17px}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#0b1626;color:#eef4ff;padding:16px 14px 40px}
+h1{font-size:24px;margin:6px 0 2px}.sub{color:#9db4d0;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;align-items:center}
+button{border:0;border-radius:12px;padding:11px 16px;font-size:16px;cursor:pointer;background:#1d3a5f;color:#fff}
+.primary{background:#0ea5a4;font-weight:700}.danger{background:#7f1d1d}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{background:#12263f;border:1px solid #1e3a5c;border-radius:18px;padding:14px;text-align:center;cursor:pointer}
+.card img{width:100%;height:110px;object-fit:contain;background:#0d1d33;border-radius:12px}
+.card .name{font-size:19px;font-weight:700;margin-top:10px}
+.card .min{color:#9db4d0;font-size:14px;margin-top:4px}
+.panel{background:#12263f;border:1px solid #1e3a5c;border-radius:18px;padding:16px;margin-top:16px}
+.field{margin-bottom:12px}label{display:block;color:#9db4d0;margin-bottom:6px}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;background:#0d1d33;color:#fff;font-size:19px}
+.hidden{display:none}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.note{color:#9db4d0;font-size:14px;line-height:1.7}
+.app-row{display:flex;justify-content:space-between;align-items:center;background:#0d1d33;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+</style></head><body>
+<div class="top"><div><h1>شحن الكوينزات</h1><div class="sub">اختر التطبيق اللي بدك تحسب عليه</div></div>
+<button id="settingsBtn">⚙️ الإعدادات</button></div>
 
-#loginGate{display:none;position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 0%,#1b3650,#08111f 70%)}#loginGate[hidden]{display:none}#authChecking{color:#d7e3f2;font-size:14px;text-align:center}.login-card{display:none;width:min(420px,100%);padding:24px;background:#121d30;border:1px solid #344963;border-radius:20px;box-shadow:0 20px 70px #0008}.login-card h2{margin:0 0 8px}.login-card p{color:#a9b8cb;font-size:13px;line-height:1.7}.login-card label{display:block;margin:14px 0 6px;font-size:13px}.login-card input{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid #3a506d;background:#0b1627;color:#fff;font:inherit}.login-card button{width:100%;margin-top:16px}.login-error{color:#ff9da5;min-height:20px;font-size:13px;margin-top:9px}.wrap{display:none}.wrap.unlocked{display:block}
-
-.settings-menu{display:grid;gap:11px}
-.settings-category{width:100%;display:flex;align-items:center;gap:12px;text-align:right;padding:14px;background:#0c1728;border:1px solid #344761;color:var(--text);border-radius:14px;min-height:76px}
-.settings-category:active{border-color:var(--accent);transform:scale(.995)}
-.settings-category>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
-.settings-category strong{font-size:15px}.settings-category small{font-size:12px;color:var(--muted);font-weight:400}
-.settings-category>b{font-size:24px;color:var(--muted);font-weight:400}
-.settings-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#1b3046;color:var(--accent);font-size:22px;flex:none}
-.settings-page{display:none}.settings-page.active{display:block}
-.settings-account-note{padding:8px 4px 0}
-.settings-account-note .note{margin:0}
-
-
-.quick-edit-hint{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 14px}.press-edit-modal{z-index:40}.press-edit-modal .modal{width:min(480px,100%)}
-</style>
-</head>
-<body>
-<div id="loginGate">
- <div id="authChecking">جارٍ التحقق من تسجيل الدخول…</div>
- <form class="login-card" id="loginForm">
-  <h2>تسجيل الدخول</h2><p>سجّل الدخول للوصول إلى حاسبة الشحن وبياناتك الخاصة.</p>
-  <label for="loginUsername">اسم المستخدم</label><input id="loginUsername" name="username" autocomplete="username" required>
-  <label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
-  <button class="primary" type="submit" id="loginSubmit">دخول</button><div class="login-error" id="loginError" role="alert"></div>
- </form>
-</div>
-<div class="wrap" id="appWrap">
-<header>
- <div class="brand"><div class="logo">₵</div><div><h1>شحن الكوينزات</h1><div class="sub">اختر الخدمة التي تريد شحنها</div></div></div>
- <button type="button" class="icon-btn" id="settingsBtn" aria-label="الإعدادات" title="الإعدادات">⚙</button>
-</header>
-<main>
- <section id="homeScreen" class="screen active">
-  <div class="home-title"><h2>التطبيقات والخدمات</h2><span class="count" id="serviceCount">0</span></div>
-  <div class="services home-grid" id="servicesList"><div class="empty">ما في خدمات مضافة حالياً.</div></div>
- </section>
- <section id="calculatorScreen" class="screen">
-  <div class="back-row"><button type="button" class="secondary small" id="backHome">← رجوع</button><strong id="selectedName">الخدمة المختارة</strong></div>
-<section class="panel">
- <div class="panel-head"><h2>حاسبة الشحن</h2></div>
- <div class="profit-top" id="financialSummary">
-  <div class="result" id="costUsdCard"><span>تكلفة الكوينزات بالدولار</span><strong id="outCost">$0.00</strong></div>
-  <div class="result" id="costSypCard"><span>تكلفة الكوينزات بالليرة السورية الجديدة</span><strong id="outCostSyp">0.00</strong></div>
-  <div class="result" id="profitSypCard"><span>الربح بالليرة السورية</span><strong id="outProfitSyp">0.00</strong></div>
-  <div class="result" id="profitUsdCard"><span>الربح بالدولار</span><strong id="outProfitUsd">$0.00</strong></div>
- </div>
- <div class="grid">
-  <div class="field"><label for="amountUsd">المبلغ بالدولار ($)</label><input id="amountUsd" inputmode="decimal" placeholder="أدخل المبلغ بالدولار" disabled></div>
-  <div class="field"><label for="amountSyp">المبلغ بالليرة السورية الجديدة</label><input id="amountSyp" inputmode="decimal" placeholder="أدخل المبلغ بالليرة" disabled></div>
- </div>
- <div class="results">
-  <div class="result" style="grid-column:1/-1"><span>عدد الكوينزات للعميل</span><div class="coin-value-row"><strong id="outCoins">0</strong><button type="button" class="copy-coin" id="copyOutCoins" aria-label="نسخ عدد الكوينزات">نسخ</button></div></div>
- </div>
- <div class="actions"><button type="button" class="primary" id="saveTransaction" disabled>حفظ العملية</button></div><div class="status" id="saveStatus" aria-live="polite"></div><p class="note">التكلفة تُحسب تناسبياً حسب عدد الكوينزات المدخل وسعر شراء الباقة. الشحنات المحفوظة وإحصاءاتها ضمن الإعدادات.</p>
-
+<section id="home">
+ <div class="grid" id="grid"></div>
+ <p class="note" id="emptyNote"></p>
 </section>
- </section>
 
-<section class="panel" id="profitCalcPanel" style="margin-top:16px">
- <div class="panel-head"><h2>حاسبة الربح بدون خسارة</h2></div>
- <p class="note">احسب على سعر إضافة الرصيد الحقيقي عندك، مو على سعر السوق. الحاسبة بتشيل ربحك أول شي وبعدين بتحسب الكوينز.</p>
- <div class="grid">
-  <div class="field"><label for="pcAmount">مبلغ الزبون بالليرة السورية الجديدة</label><input id="pcAmount" inputmode="decimal" value="500"></div>
-  <div class="field"><label for="pcRate">سعر إضافة الرصيد (كل دولار كم ليرة)</label><input id="pcRate" inputmode="decimal" value="155"></div>
-  <div class="field"><label for="pcCoinsPerUsd">الكوينزات مقابل كل 1 دولار</label><input id="pcCoinsPerUsd" inputmode="decimal" value="6300"></div>
-  <div class="field"><label for="pcProfit">ربحك المطلوب بالدولار</label><input id="pcProfit" inputmode="decimal" value="0.5"></div>
-  <div class="field"><label for="pcCoinsWanted">أو: كوينزات بدك تشحنها للزبون</label><input id="pcCoinsWanted" inputmode="decimal" placeholder="اتركها فاضية إذا حسبت بالمبلغ"></div>
+<section id="calc" class="hidden">
+ <div class="row" style="margin:0 0 12px"><button id="backBtn">← رجوع</button><strong id="calcName" style="font-size:20px;align-self:center"></strong></div>
+ <div class="panel" style="margin-top:0">
+  <div class="field"><label>المبلغ بالدولار ($)</label><input id="inUsd" inputmode="decimal" placeholder="0"></div>
+  <div class="field"><label>المبلغ بالليرة السورية الجديدة</label><input id="inSyp" inputmode="decimal" placeholder="0"></div>
+  <div class="field"><label>عدد الكوينزات</label><input id="inCoins" inputmode="decimal" placeholder="0"></div>
+  <p class="note">اكتب بأي خانة، والباقي بينحسب لحالو حسب إعدادات هالتطبيق.</p>
  </div>
- <div class="results">
-  <div class="result"><span>الرصيد اللي بيوصلك بالدولار</span><strong id="pcReceived">$0.00</strong></div>
-  <div class="result"><span>حق الشحن بعد شيل ربحك</span><strong id="pcCharge">$0.00</strong></div>
-  <div class="result" style="grid-column:1/-1"><span>اشحن للزبون هالكوينزات</span><div class="coin-value-row"><strong id="pcCoins">0</strong><button type="button" class="copy-coin" id="pcCopy">نسخ</button></div></div>
-  <div class="result"><span>ربحك بالليرة</span><strong id="pcProfitSyp">0</strong></div>
-  <div class="result"><span>السعر اللي لازم تقبضو إذا شحنت الكوينزات المطلوبة</span><strong id="pcPrice">—</strong></div>
- </div>
- <div class="status" id="pcWarn" aria-live="polite"></div>
 </section>
+
+<section id="settings" class="hidden">
+ <div class="row" style="margin:0 0 12px"><button id="backBtn2">← رجوع</button><strong style="font-size:20px;align-self:center">الإعدادات</strong></div>
+ <div class="panel" style="margin-top:0">
+  <div class="field"><label>سعر إضافة الرصيد (كل 1 دولار كم ليرة سورية جديدة)</label><input id="rate" inputmode="decimal"></div>
+  <p class="note">هاد السعر اللي بينضاف فيه رصيدك فعلياً، مو سعر السوق، حتى ما تخسر ربحك.</p>
+ </div>
+ <div class="panel">
+  <h3 style="margin-top:0" id="formTitle">إضافة تطبيق</h3>
+  <div class="field"><label>اسم التطبيق</label><input id="fName" placeholder="مثال: SUGO"></div>
+  <div class="field"><label>صورة التطبيق</label><input id="fImg" type="file" accept="image/*"></div>
+  <div class="field"><label>عدد كوينزات الباقة</label><input id="fCoins" inputmode="decimal" placeholder="مثال: 12500"></div>
+  <div class="field"><label>الحد الأدنى للكوينزات</label><input id="fMin" inputmode="decimal" placeholder="مثال: 12500"></div>
+  <div class="field"><label>سعر شراء الباقة بالدولار</label><input id="fBuy" inputmode="decimal" placeholder="مثال: 3.145"></div>
+  <div class="field"><label>سعر بيع الباقة بالدولار</label><input id="fSell" inputmode="decimal" placeholder="مثال: 3.57"></div>
+  <div class="row"><button class="primary" id="saveApp">حفظ التطبيق</button><button id="cancelEdit" class="hidden">إلغاء التعديل</button></div>
+  <p class="note">الحد الأدنى وسعر الشراء والبيع بيضلوا بالإعدادات بس، ما بيظهروا وقت الحساب.</p>
+ </div>
+ <div class="panel"><h3 style="margin-top:0">التطبيقات المضافة</h3><div id="appList"></div></div>
+</section>
+
 <script>
-(function(){
- var ids=['pcAmount','pcRate','pcCoinsPerUsd','pcProfit','pcCoinsWanted'];
- ids.forEach(function(id){var v=localStorage.getItem('pc_'+id);if(v!==null&&v!=='')document.getElementById(id).value=v;});
- function num(id){return parseFloat(document.getElementById(id).value)||0;}
- function calc(){
-  ids.forEach(function(id){localStorage.setItem('pc_'+id,document.getElementById(id).value);});
-  var amount=num('pcAmount'),rate=num('pcRate'),cpu=num('pcCoinsPerUsd'),profit=num('pcProfit'),wanted=num('pcCoinsWanted');
-  var received=rate>0?amount/rate:0;
-  var charge=Math.max(received-profit,0);
-  var coins=Math.floor(charge*cpu);
-  document.getElementById('pcReceived').textContent='$'+received.toFixed(3);
-  document.getElementById('pcCharge').textContent='$'+charge.toFixed(3);
-  document.getElementById('pcCoins').textContent=coins.toLocaleString('en-US');
-  document.getElementById('pcProfitSyp').textContent=Math.round(profit*rate).toLocaleString('en-US')+' ليرة';
-  document.getElementById('pcPrice').textContent=(wanted>0&&cpu>0&&rate>0)?Math.ceil((wanted/cpu+profit)*rate).toLocaleString('en-US')+' ليرة':'—';
-  document.getElementById('pcWarn').textContent=(received>0&&received<=profit)?'انتبه: مبلغ الزبون ما بيغطي ربحك، رح تخسر. زيد السعر أو قلّل الربح.':'';
- }
- ids.forEach(function(id){document.getElementById(id).addEventListener('input',calc);});
- document.getElementById('pcCopy').addEventListener('click',function(){navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('pcCoins').textContent.replace(/,/g,''));this.textContent='تم النسخ';var b=this;setTimeout(function(){b.textContent='نسخ';},1500);});
- calc();
-})();
-</script>
-</main>
-<footer>تُحفظ الخدمات على هذا الجهاز والمتصفح فقط.</footer>
-<div id="backExitToast" role="status" aria-live="polite">اضغط رجوع مرة ثانية للخروج</div>
-</div>
-<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
- <div class="modal">
-  <div class="modal-head"><div style="display:flex;align-items:center;gap:9px"><button type="button" class="secondary small" id="settingsBack" style="display:none">← رجوع</button><h2 id="settingsTitle">إعدادات التطبيق</h2></div><button type="button" class="icon-btn" id="closeSettings" aria-label="إغلاق">×</button></div>
-  <div id="settingsMenu" class="settings-menu">
-   <button type="button" class="settings-category" data-settings-page="privacy"><span class="settings-icon">◉</span><span><strong>الخصوصية</strong><small>إخفاء الأرباح وتكلفة الكوينزات</small></span><b>‹</b></button>
-   <button type="button" class="settings-category" data-settings-page="services"><span class="settings-icon">▣</span><span><strong>إدارة الخدمات</strong><small>إضافة التطبيقات وتعديل الباقات والأسعار</small></span><b>‹</b></button>
-   <button type="button" class="settings-category" data-settings-page="history"><span class="settings-icon">▤</span><span><strong>الشحنات والإحصائيات</strong><small>عرض السجل والإحصائيات وحذف الشحنات</small></span><b>‹</b></button>
-   <button type="button" class="settings-category" data-settings-page="exchange"><span class="settings-icon">⇄</span><span><strong>سعر الصرف</strong><small>السعر الحالي ومصدر التحديث</small></span><b>‹</b></button>
-   <div class="settings-account-note">  <p class="note">بياناتك محفوظة بحسابك الخاص وبتتزامن بين المتصفحات والأجهزة بعد تسجيل الدخول.</p></div>
-  </div>
-  <div id="settingsPage-privacy" class="settings-page"><section class="panel">
-   <div class="panel-head"><h2>الخصوصية</h2><span class="hint">إخفاء مبالغ الأرباح عن الأنظار</span></div>
-   <div class="privacy-setting"><input type="checkbox" id="hideProfitsToggle"><label for="hideProfitsToggle">إخفاء الأرباح</label></div>
-   <div class="privacy-setting" style="margin-top:9px"><input type="checkbox" id="hideCostsToggle"><label for="hideCostsToggle">إخفاء تكلفة الكوينزات</label></div>
-   <p class="note">يمكنك إظهار أو إخفاء الأرباح وتكلفة الكوينزات من هنا. الإخفاء لا يغيّر الحسابات أو البيانات المحفوظة.</p>
-  </section>
-</div>
-  <div id="settingsPage-services" class="settings-page">  <section class="panel">
- <div class="panel-head"><h2>إضافة خدمة شحن</h2><span class="hint">احفظ باقة الكوينزات وأسعارها</span></div>
- <form id="serviceForm">
-  <div class="grid">
-   <div class="field"><label for="serviceName">اسم التطبيق أو الخدمة</label><input id="serviceName" type="text" maxlength="60" placeholder="مثلاً TikTok أو تطبيق آخر" required></div>
-   <div class="field"><label for="coins">عدد الكوينزات</label><input id="coins" inputmode="decimal" placeholder="مثلاً 1000" required></div>
-   <div class="field"><label for="buy">سعر شراء الباقة بالدولار</label><input id="buy" inputmode="decimal" placeholder="مثلاً 8" required></div>
-   <div class="field"><label for="sell">سعر بيع الباقة بالدولار</label><input id="sell" inputmode="decimal" placeholder="مثلاً 10" required></div>
-   <div class="field"><label for="serviceImage">صورة الخدمة (اختياري)</label><input id="serviceImage" type="file" accept="image/*"></div>
-  </div>
-  <div class="actions"><button class="primary" type="submit">حفظ الخدمة</button><button class="secondary" type="reset">مسح الحقول</button></div>
- </form>
-</section>
-
-
-<section class="panel" style="margin-top:17px"><div class="panel-head"><h2>إدارة التطبيقات والخدمات</h2></div><div id="manageServicesList" class="history-list"></div></section>
-</div>
-  <div id="settingsPage-history" class="settings-page">  <section class="panel" style="margin-top:17px">
-   <div class="panel-head"><h2>الشحنات المحفوظة والإحصائيات</h2><span class="hint" id="historyCount">0 عملية</span></div>
-   <div class="field"><label for="historyPeriod">الفترة المطلوبة</label><select id="historyPeriod"><option value="day">اليوم</option><option value="week">هذا الأسبوع</option><option value="month">هذا الشهر</option></select></div>
-   <div class="results" style="margin-top:12px"><div class="result"><span>رأس المال بالدولار</span><strong id="historyCapitalUsd">$0.00</strong></div><div class="result"><span>إجمالي الربح بالدولار</span><strong id="historyProfitUsd">$0.00</strong></div><div class="result"><span>رأس المال بالليرة الجديدة</span><strong id="historyCapitalSyp">—</strong></div><div class="result"><span>إجمالي الربح بالليرة الجديدة</span><strong id="historyProfitSyp">—</strong></div></div>
-   <div id="historyList" class="history-list" style="margin-top:12px"></div><div class="actions"><button type="button" class="danger small" id="deleteAllHistory">حذف كل الشحنات المحفوظة</button></div><p class="note">الأسبوع محسوب من الاثنين إلى الأحد. رأس المال هو مجموع تكلفة الشحنات، والربح هو مجموع الأرباح المسجلة.</p>
-  </section>
-</div>
-  <div id="settingsPage-exchange" class="settings-page">  <section class="panel" style="margin-top:17px">
-   <div class="panel-head"><h2>سعر الصرف التلقائي</h2></div>
-   <div class="rate" style="text-align:right"><strong id="rateValue">—</strong><small>ليرة سورية جديدة لكل دولار</small></div>
-   <div class="status" id="rateStatus">جارٍ جلب سعر الصرف…</div>
-  </section>
-</div>
- </div>
-</div>
-<div class="modal-backdrop press-edit-modal" id="quickEditModal" role="dialog" aria-modal="true" aria-labelledby="quickEditTitle">
- <div class="modal">
-  <div class="modal-head"><h2 id="quickEditTitle">تعديل التطبيق</h2><button type="button" class="icon-btn" id="quickEditClose" aria-label="إغلاق">×</button></div>
-  <p class="quick-edit-hint">عدّل الاسم أو عدد الكوينزات أو أسعار الشراء والبيع، ثم احفظ التغييرات.</p>
-  <form id="quickEditForm">
-   <div class="grid">
-    <div class="field full"><label for="quickEditName">اسم التطبيق</label><input id="quickEditName" maxlength="60" required></div>
-    <div class="field full"><label for="quickEditCoins">عدد الكوينزات</label><input id="quickEditCoins" inputmode="decimal" required></div>
-    <div class="field"><label for="quickEditBuy">سعر الشراء بالدولار</label><input id="quickEditBuy" inputmode="decimal" required></div>
-    <div class="field"><label for="quickEditSell">سعر البيع بالدولار</label><input id="quickEditSell" inputmode="decimal" required></div>
-   </div>
-   <div class="actions"><button class="primary" type="submit">حفظ التعديلات</button><button class="secondary" type="button" id="quickEditCancel">إلغاء</button></div>
-   <div class="status" id="quickEditStatus" aria-live="polite"></div>
-  </form>
- </div>
-</div>
-<script>
-(function(){
- const $=id=>document.getElementById(id);
- const STORAGE='alhloo_coin_shipping_services_v1';
- const HISTORY_STORAGE='alhloo_coin_shipping_history_v1';
- let services=[],transactions=[],selectedId=null,mode='usd',rate=null,rateUpdated=null,rateSource=null,editingServiceId=null;
- const UI_STATE_STORAGE='alhloo_coin_shipping_ui_state_v1';
- function readUiState(){try{return JSON.parse(sessionStorage.getItem(UI_STATE_STORAGE)||'null');}catch(e){return null;}}
- function saveUiState(extra={}){try{const old=readUiState()||{};sessionStorage.setItem(UI_STATE_STORAGE,JSON.stringify(Object.assign(old,{view:$('calculatorScreen').classList.contains('active')?'calculator':'home',selectedId,amountUsd:$('amountUsd').value,amountSyp:$('amountSyp').value,historyPeriod:$('historyPeriod')?$('historyPeriod').value:'day'},extra)));}catch(e){}}
- const HIDE_PROFITS_STORAGE='alhloo_coin_shipping_hide_profits_v1';
- const HIDE_COSTS_STORAGE='alhloo_coin_shipping_hide_costs_v1';
- let hideProfits=localStorage.getItem(HIDE_PROFITS_STORAGE)==='1';
- let hideCosts=localStorage.getItem(HIDE_COSTS_STORAGE)==='1';
- const EXCHANGE_MARGIN=0.01;
- const effectiveRate=()=>rate>0?rate*(1+EXCHANGE_MARGIN):null;
- let cloudReady=false,cloudBusy=false,cloudQueued=false;
- async function cloudRequest(method,body){const res=await fetch('/api/data',{method,credentials:'same-origin',headers:{'Content-Type':'application/json',Accept:'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});if(res.status===401)throw new Error('انتهت جلسة الدخول. حدّث الصفحة وسجّل الدخول مجدداً.');if(!res.ok)throw new Error('تعذّرت مزامنة البيانات ('+res.status+')');return method==='GET'?res.json():res.json();}
- const transactionKey=t=>[t.savedAt,t.serviceName,t.coins,t.usd,t.syp].join('|');
- const DELETED_TRANSACTIONS_STORAGE='alhloo_coin_shipping_deleted_transactions_v1';
- function readDeletedTransactions(){try{const v=JSON.parse(localStorage.getItem(DELETED_TRANSACTIONS_STORAGE)||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}}
- function rememberDeletedTransactions(keys){const all=new Set(readDeletedTransactions());keys.forEach(k=>{if(k)all.add(String(k));});localStorage.setItem(DELETED_TRANSACTIONS_STORAGE,JSON.stringify([...all]));}
- async function syncCloud(initial=false){if(!cloudReady&&!initial)return;if(cloudBusy){cloudQueued=true;return;}cloudBusy=true;try{const remote=await cloudRequest('GET');const localServices=JSON.parse(localStorage.getItem(STORAGE)||'[]');const localTransactions=JSON.parse(localStorage.getItem(HISTORY_STORAGE)||'[]');const deleted=new Set([...(Array.isArray(remote.deletedTransactions)?remote.deletedTransactions:[]),...readDeletedTransactions()].map(String));let mergedServices;const sm=new Map();[...(remote.services||[]),...(localServices||[])].forEach(x=>{if(x&&x.id)sm.set(String(x.id),x);});mergedServices=[...sm.values()];const tm=new Map();[...(remote.transactions||[]),...(localTransactions||[])].forEach(x=>{if(x){const key=transactionKey(x);if(!deleted.has(key))tm.set(key,x);}});const mergedTransactions=[...tm.values()].sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')));
-  services=mergedServices;transactions=mergedTransactions;localStorage.setItem(STORAGE,JSON.stringify(services));localStorage.setItem(HISTORY_STORAGE,JSON.stringify(transactions));rememberDeletedTransactions([...deleted]);await cloudRequest('PUT',{services,transactions,deletedTransactions:[...deleted]});
-  if(services.length&&!selectedId)selectedId=services[0].id;render();renderHistory();
- }catch(e){console.error('Cloud sync:',e);const st=document.getElementById('rateStatus');if(st)st.textContent='تنبيه: تعذّرت مزامنة البيانات السحابية حالياً؛ رح تبقى التغييرات محفوظة محلياً مؤقتاً.';}finally{cloudBusy=false;if(cloudQueued){cloudQueued=false;syncCloud();}}}
- async function startPrivateApp(){const gate=document.getElementById('loginGate'),wrap=document.getElementById('appWrap'),checking=document.getElementById('authChecking'),form=document.getElementById('loginForm');load();wrap.classList.add('unlocked');gate.hidden=true;try{const check=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});if(check.status===401){cloudReady=false;checking.hidden=true;form.style.display='block';gate.hidden=false;gate.style.display='flex';wrap.classList.remove('unlocked');return;}if(!check.ok)throw new Error('cloud-unavailable');cloudReady=true;syncCloud(true);await fetchRate();}catch(e){cloudReady=false;gate.hidden=true;wrap.classList.add('unlocked');await fetchRate();const st=document.getElementById('rateStatus');if(st)st.textContent+=' · المزامنة السحابية غير متاحة حالياً؛ التطبيق يعمل محلياً دون حذف بياناتك.';}}
- document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('loginSubmit'),err=document.getElementById('loginError');btn.disabled=true;btn.textContent='جارٍ تسجيل الدخول…';err.textContent='';try{const res=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('loginUsername').value,password:document.getElementById('loginPassword').value})});const data=await res.json();if(!res.ok)throw new Error(data.error||'تعذّر تسجيل الدخول');await syncCloud(true);cloudReady=true;document.getElementById('appWrap').classList.add('unlocked');document.getElementById('loginGate').hidden=true;load();fetchRate();}catch(ex){err.textContent=ex.message||'حدث خطأ أثناء تسجيل الدخول';}finally{btn.disabled=false;btn.textContent='دخول';}});
-
- const fmt=(n,d=2)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
- const num=v=>{if(typeof v==='number')return v;return Number(String(v??'').trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g,'.').replace(/٬/g,'').replace(/,/g,''));};
- function load(){try{services=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(!Array.isArray(services))services=[];}catch(e){services=[];}try{transactions=JSON.parse(localStorage.getItem(HISTORY_STORAGE)||'[]');if(!Array.isArray(transactions))transactions=[];}catch(e){transactions=[];}const ui=readUiState();if(ui&&ui.selectedId&&services.some(s=>String(s.id)===String(ui.selectedId)))selectedId=ui.selectedId;else if(services.length&&!selectedId)selectedId=services[0].id;if(ui){if(typeof ui.amountUsd==='string')$('amountUsd').value=ui.amountUsd;if(typeof ui.amountSyp==='string')$('amountSyp').value=ui.amountSyp;if(ui.historyPeriod&&$('historyPeriod'))$('historyPeriod').value=ui.historyPeriod;const view=ui.view==='calculator'&&getSelected()?'calculator':'home';$('homeScreen').classList.toggle('active',view==='home');$('calculatorScreen').classList.toggle('active',view==='calculator');if(view==='calculator'&&getSelected())$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';}render();renderHistory();}
- function save(){localStorage.setItem(STORAGE,JSON.stringify(services));if(cloudReady)syncCloud();}
- function renderManageServices(){
-  const host=$('manageServicesList');host.innerHTML='';
-  if(!services.length){host.textContent='ما في خدمات مضافة حالياً.';return;}
-  services.forEach(s=>{
-   const row=document.createElement('div');row.className='transactions-item';
-   const label=document.createElement('span');label.textContent=(s.name||'خدمة')+' — '+fmt(s.coins,0)+' كوين';
-   const copy=makeCopyButton(s.coins);
-   const button=document.createElement('button');button.type='button';button.className='secondary small';button.textContent='تعديل المعلومات';
-   button.addEventListener('click',()=>{editingServiceId=s.id;$('serviceName').value=s.name||'';$('coins').value=s.coins;$('buy').value=s.buy;$('sell').value=s.sell;$('serviceImage').value='';$('serviceForm').querySelector('button[type=submit]').textContent='حفظ التعديلات';});
-   row.append(label,copy,button);host.append(row);
-  });
- }
- function clearEditor(){editingServiceId=null;$('serviceForm').reset();$('serviceForm').querySelector('button[type=submit]').textContent='حفظ الخدمة';}
- function clearInputs(){$('amountUsd').value='';$('amountSyp').value='';$('saveStatus').textContent='';}
- function render(){
-  $('serviceCount').textContent=services.length;
-  const host=$('servicesList');host.innerHTML='';
-  if(!services.length){host.innerHTML='<div class="home-empty">ما في خدمات مضافة حالياً.<br>افتح الإعدادات لإضافة أول خدمة.</div>';selectedId=null;$('amountUsd').disabled=true;$('amountSyp').disabled=true;$('saveTransaction').disabled=true;calculate();return;}
-  services.forEach(s=>{
-   const b=document.createElement('button');b.type='button';b.className='service tile';
-   const im=document.createElement('img');im.className='thumb';im.alt='صورة الخدمة';
-   if(s.image){im.src=s.image;}else{im.alt='₵';im.style.objectFit='contain';im.style.padding='25px';}
-   const info=document.createElement('div');info.className='sinfo';
-   const title=document.createElement('strong');title.textContent=s.name||fmt(s.coins,0)+' كوين';
-   const details=document.createElement('span');details.textContent='الحد الأدنى: '+fmt(s.coins,0)+' كوين · السعر: '+ '$'+fmt(s.sell,2);
-   info.append(title,details);b.append(im,info);
-   let pressTimer=null,longPressed=false,pressStartX=0,pressStartY=0;
-   const cancelPress=()=>{if(pressTimer!==null){clearTimeout(pressTimer);pressTimer=null;}};
-   im.style.touchAction='none';
-   im.draggable=false;
-   im.addEventListener('contextmenu',e=>e.preventDefault());
-   im.addEventListener('dragstart',e=>e.preventDefault());
-   im.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;longPressed=false;pressStartX=e.clientX;pressStartY=e.clientY;cancelPress();try{im.setPointerCapture(e.pointerId);}catch(err){}pressTimer=setTimeout(()=>{pressTimer=null;longPressed=true;openQuickEdit(s.id);},650);});
-   im.addEventListener('pointermove',e=>{if(pressTimer!==null&&(Math.abs(e.clientX-pressStartX)>14||Math.abs(e.clientY-pressStartY)>14))cancelPress();});
-   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>im.addEventListener(ev,cancelPress));
-   b.addEventListener('click',e=>{if(longPressed){e.preventDefault();e.stopPropagation();longPressed=false;return;}selectedId=s.id;openCalculator();});
-   host.append(b);
-  });
-  $('amountUsd').disabled=!getSelected();$('amountSyp').disabled=!getSelected();$('saveTransaction').disabled=!getSelected();renderManageServices();calculate();
- }
- let quickEditingServiceId=null;
- function openQuickEdit(id){
-  const s=services.find(x=>String(x.id)===String(id));if(!s)return;
-  quickEditingServiceId=s.id;
-  $('quickEditName').value=s.name||'';
-  $('quickEditCoins').value=s.coins??'';
-  $('quickEditBuy').value=s.buy??'';
-  $('quickEditSell').value=s.sell??'';
-  $('quickEditStatus').textContent='';
-  safeHistoryPush({appView:'quickEdit',serviceId:s.id},'','#quick-edit');
-  $('quickEditModal').classList.add('open');document.body.classList.add('modal-open');
- }
- function closeQuickEdit(){ $('quickEditModal').classList.remove('open');document.body.classList.remove('modal-open');quickEditingServiceId=null; }
- $('quickEditClose').addEventListener('click',closeQuickEdit);
- $('quickEditCancel').addEventListener('click',closeQuickEdit);
- $('quickEditModal').addEventListener('click',e=>{if(e.target===$('quickEditModal'))closeQuickEdit();});
- $('quickEditForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const name=$('quickEditName').value.trim(),coins=num($('quickEditCoins').value),buy=num($('quickEditBuy').value),sell=num($('quickEditSell').value);
-  if(!name||!(coins>0&&buy>=0&&sell>0)){ $('quickEditStatus').textContent='تحقق من الاسم وعدد الكوينزات وأسعار الشراء والبيع.';return; }
-  const before=services.slice(),exists=services.some(x=>String(x.id)===String(quickEditingServiceId));
-  if(!exists){$('quickEditStatus').textContent='التطبيق لم يعد موجوداً.';return;}
-  services=services.map(x=>String(x.id)===String(quickEditingServiceId)?Object.assign({},x,{name,coins,buy,sell}):x);
-  try{save();render();if(String(selectedId)===String(quickEditingServiceId))$('selectedName').textContent=name+' · '+fmt(coins,0)+' كوين';closeQuickEdit();}
-  catch(err){services=before;$('quickEditStatus').textContent='تعذّر حفظ التعديلات.';}
+var KEY='coins_apps_v1',RATE='coins_rate_v1';
+var apps=JSON.parse(localStorage.getItem(KEY)||'null');
+if(!apps){apps=[{name:'SUGO',img:'',coins:12500,min:12500,buy:3.145,sell:3.57}];save();}
+var rate=parseFloat(localStorage.getItem(RATE))||155;
+var current=null,editIndex=-1,imgData='';
+function save(){localStorage.setItem(KEY,JSON.stringify(apps));}
+function $(id){return document.getElementById(id);}
+function show(id){['home','calc','settings'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});window.scrollTo(0,0);}
+function render(){
+ var g=$('grid');g.innerHTML='';
+ apps.forEach(function(a,i){
+  var d=document.createElement('div');d.className='card';
+  d.innerHTML=(a.img?'<img src="'+a.img+'">':'<img alt="">')+'<div class="name"></div><div class="min">الحد الأدنى: '+Number(a.min||0).toLocaleString('en-US')+' كوينز</div>';
+  d.querySelector('.name').textContent=a.name;
+  d.onclick=function(){openCalc(i);};g.appendChild(d);
  });
- function openCalculator(){if($('settingsModal').classList.contains('open'))closeSettings();$('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');safeHistoryPush({appView:'calculator'},'','#calculator');clearInputs();$('selectedName').textContent=(getSelected().name?getSelected().name+' · ':'')+fmt(getSelected().coins,0)+' كوين';calculate();saveUiState();window.scrollTo({top:0,behavior:'smooth'});}
- function safeHistoryPush(state,title,url){try{window.history.pushState(state,title,url);return true;}catch(err){console.warn('History pushState unavailable:',err);return false;}}
- function safeHistoryReplace(state,title,url){try{window.history.replaceState(state,title,url);return true;}catch(err){console.warn('History replaceState unavailable:',err);return false;}}
- function showHome(){$('calculatorScreen').classList.remove('active');$('homeScreen').classList.add('active');saveUiState({view:'home'});window.scrollTo({top:0,behavior:'smooth'});}
- function showSettingsMenu(){ $('settingsMenu').style.display='grid'; document.querySelectorAll('.settings-page').forEach(p=>p.classList.remove('active')); $('settingsBack').style.display='none'; $('settingsTitle').textContent='إعدادات التطبيق'; }
- function openSettingsPage(name){safeHistoryPush({appView:'settings',settingsPage:name},'','#settings-'+name);$('settingsMenu').style.display='none';document.querySelectorAll('.settings-page').forEach(p=>p.classList.toggle('active',p.id==='settingsPage-'+name));$('settingsBack').style.display='inline-block';const titles={privacy:'الخصوصية',services:'إدارة الخدمات',history:'الشحنات والإحصائيات',exchange:'سعر الصرف'};$('settingsTitle').textContent=titles[name]||'الإعدادات';if(name==='history')renderHistory();}
- function openSettings(){if(!$('settingsModal').classList.contains('open'))safeHistoryPush({appView:'settings',settingsPage:'menu'},'','#settings');$('hideProfitsToggle').checked=hideProfits;$('hideCostsToggle').checked=hideCosts;showSettingsMenu();$('settingsModal').classList.add('open');document.body.classList.add('modal-open');saveUiState({modal:'settings'});}
- $('hideProfitsToggle').addEventListener('change',()=>{hideProfits=$('hideProfitsToggle').checked;try{localStorage.setItem(HIDE_PROFITS_STORAGE,hideProfits?'1':'0');}catch(e){}calculate();renderHistory();});
- $('hideCostsToggle').addEventListener('change',()=>{hideCosts=$('hideCostsToggle').checked;try{localStorage.setItem(HIDE_COSTS_STORAGE,hideCosts?'1':'0');}catch(e){}calculate();renderHistory();});
- function closeSettings(fromPopstate=false){$('settingsModal').classList.remove('open');document.body.classList.remove('modal-open');saveUiState({modal:null});if(!fromPopstate&&window.history.state&&window.history.state.appView==='settings')window.history.back();}
- function getSelected(){return services.find(s=>s.id===selectedId)||null;}
- $('settingsBtn').addEventListener('click',openSettings);
- $('settingsBack').addEventListener('click',()=>{if(window.history.state&&window.history.state.appView==='settings'&&window.history.state.settingsPage!=='menu')window.history.back();else showSettingsMenu();});
- document.querySelectorAll('[data-settings-page]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsPage)));
- $('closeSettings').addEventListener('click',closeSettings);
- $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
- $('backHome').addEventListener('click',()=>{if(location.hash==='#calculator'||location.hash==='#settings')window.history.back();else showHome();});
- const initialUi=readUiState();const initialView=initialUi&&initialUi.view==='calculator'&&services.some(s=>String(s.id)===String(initialUi.selectedId))?'calculator':'home';
- safeHistoryReplace({appView:initialView},'',initialView==='calculator'?'#calculator':'#home');
- safeHistoryPush({appView:'home',homeGuard:true},'','#home');
- let homeBackArmedAt=0,homeBackToastTimer=null;
- function showHomeBackToast(){const toast=$('backExitToast');toast.classList.add('show');clearTimeout(homeBackToastTimer);homeBackToastTimer=setTimeout(()=>toast.classList.remove('show'),1900);}
- window.addEventListener('popstate',e=>{
-  if($('quickEditModal').classList.contains('open')){closeQuickEdit();homeBackArmedAt=0;return;}
-  if($('settingsModal').classList.contains('open')){
-   const activeSettingsPage=document.querySelector('.settings-page.active');
-   if(activeSettingsPage){showSettingsMenu();homeBackArmedAt=0;return;}
-   closeSettings(true);
-   showHome();
-   homeBackArmedAt=0;
-   safeHistoryPush({appView:'home',homeGuard:true},'','#home');
-   return;
-  }
-  if(e.state&&e.state.appView==='calculator'&&getSelected()){
-   $('homeScreen').classList.remove('active');$('calculatorScreen').classList.add('active');saveUiState({view:'calculator'});homeBackArmedAt=0;return;
-  }
-  showHome();
-  const now=Date.now();
-  if(homeBackArmedAt&&now-homeBackArmedAt<=2000){homeBackArmedAt=0;return;}
-  homeBackArmedAt=now;
-  safeHistoryPush({appView:'home',homeGuard:true},'','#home');
-  showHomeBackToast();
+ $('emptyNote').textContent=apps.length?'':'ما في تطبيقات مضافة. ادخل الإعدادات واضغط إضافة تطبيق.';
+ var l=$('appList');l.innerHTML='';
+ apps.forEach(function(a,i){
+  var r=document.createElement('div');r.className='app-row';
+  r.innerHTML='<span></span><span><button data-e="'+i+'">تعديل</button> <button class="danger" data-d="'+i+'">حذف</button></span>';
+  r.querySelector('span').textContent=a.name+' · '+Number(a.coins).toLocaleString('en-US')+' كوينز · شراء $'+a.buy+' · بيع $'+a.sell;
+  l.appendChild(r);
  });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settingsModal').classList.contains('open'))window.history.back();});
- $('serviceForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const name=$('serviceName').value.trim(),coins=num($('coins').value),buy=num($('buy').value),sell=num($('sell').value);
-  if(!name||!(coins>0&&buy>=0&&sell>0)){alert('تحقق من الاسم وعدد الكوينزات والأسعار.');return;}
-  const old=editingServiceId?services.find(x=>x.id===editingServiceId):null;let image=old?old.image||'':'';const file=$('serviceImage').files[0];
-  if(file){if(file.size>2097152){alert('اختر صورة أصغر من 2 ميغابايت.');return;}image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=> '');}
-  const before=services.slice();
-  if(editingServiceId){if(!old){alert('الخدمة غير موجودة.');return;}services=services.map(s=>s.id===editingServiceId?Object.assign({},s,{name,coins,buy,sell,image}):s);}
-  else{const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,coins,buy,sell,image};services.unshift(item);selectedId=item.id;}
-  try{save();}catch(err){services=before;alert('تعذر حفظ التغييرات.');return;}
-  editingServiceId=null;$('serviceForm').reset();$('serviceForm').querySelector('button[type=submit]').textContent='حفظ الخدمة';render();closeSettings();
- });
- let activeInput='usd',rateLoading=false;
- function syncCurrency(source){
-  activeInput=source;
-  const from=source==='usd'?'amountUsd':'amountSyp';
-  const to=source==='usd'?'amountSyp':'amountUsd';
-  const raw=$(from).value.trim();
-  if(!raw){$(to).value='';calculate();return;}
-  const value=num(raw);
-  if(rate>0&&Number.isFinite(value)&&value>=0){
-   const appliedRate=effectiveRate();
-   $(to).value=fmt(source==='usd'?value*appliedRate:value/appliedRate,2);
-  }else{
-   $(to).value='';
-   if(!rate&&!rateLoading)fetchRate();
-  }
-  calculate();
- }
- $('amountUsd').addEventListener('input',()=>{syncCurrency('usd');saveUiState();});
- $('amountSyp').addEventListener('input',()=>{syncCurrency('syp');saveUiState();});
- $('historyPeriod').addEventListener('change',()=>saveUiState());
- function makeCopyButton(value){const button=document.createElement('button');button.type='button';button.className='copy-coin small';button.textContent='نسخ رقم الكوينز';button.setAttribute('aria-label','نسخ رقم الكوينز');button.addEventListener('click',async()=>{const text=String(Math.round(Number(value)||0));try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}else{const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('copy failed');}button.textContent='تم النسخ ✓';setTimeout(()=>{button.textContent='نسخ رقم الكوينز';},1600);}catch(e){button.textContent='تعذّر النسخ';setTimeout(()=>{button.textContent='نسخ رقم الكوينز';},1800);}});return button;}
- $('copyOutCoins').addEventListener('click',()=>{const button=$('copyOutCoins');const text=String(Math.round(num($('outCoins').textContent.replace(/,/g,''))||0));const done=()=>{button.textContent='تم ✓';setTimeout(()=>button.textContent='نسخ',1600);};const fallback=()=>{const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();if(ok)done();else button.textContent='تعذّر';};if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done).catch(fallback);else fallback();});
- function calculate(){
-  const s=getSelected();let usd=0,syp=0,coins=0,cost=0,profit=0;
-  if(rate>0){const appliedRate=effectiveRate();if(activeInput==='usd'){usd=num($('amountUsd').value)||0;syp=usd*appliedRate;}else{syp=num($('amountSyp').value)||0;usd=syp/appliedRate;}}
-  else{usd=num($('amountUsd').value)||0;syp=num($('amountSyp').value)||0;}
-  if(s&&usd>0){coins=usd/s.sell*s.coins;cost=coins/s.coins*s.buy;profit=usd-cost;}
-  $('outCoins').textContent=fmt(coins,0);
-  $('outCost').textContent='$'+fmt(cost);$('outCostSyp').textContent=rate>0?fmt(cost*rate):'—';
-  $('costUsdCard').style.display=hideCosts?'none':'';
-  $('costSypCard').style.display=hideCosts?'none':'';
-  $('outProfitUsd').textContent='$'+fmt(profit);
-  $('outProfitSyp').textContent=rate>0?fmt(profit*rate):'—';
-  $('profitUsdCard').style.display=hideProfits?'none':'';
-  $('profitSypCard').style.display=hideProfits?'none':'';
-  $('financialSummary').style.display=(hideCosts&&hideProfits)?'none':'grid';
+ l.querySelectorAll('[data-e]').forEach(function(b){b.onclick=function(){startEdit(+b.dataset.e);};});
+ l.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){if(confirm('حذف هالتطبيق؟')){apps.splice(+b.dataset.d,1);save();render();}};});
+ $('rate').value=rate;
 }
- function periodStart(period,now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());if(period==='month')return new Date(now.getFullYear(),now.getMonth(),1);if(period==='week'){const offset=(d.getDay()+6)%7;d.setDate(d.getDate()-offset);}return d;}
- function renderHistory(){
-  const host=$('historyList');if(!host)return;host.innerHTML='';
-  const period=$('historyPeriod')?$('historyPeriod').value:'day';
-  const start=periodStart(period,new Date());
-  const selected=transactions.filter(x=>{const d=new Date(x.savedAt);return Number.isFinite(d.getTime())&&d>=start;});
-  const capital=selected.reduce((n,x)=>n+Math.max(0,Number(x.costUsd)||0),0);
-  const profit=selected.reduce((n,x)=>n+(Number(x.profitUsd)||0),0);
-  const appliedRate=effectiveRate();
-  $('historyCount').textContent=selected.length+' عملية';
-  $('historyCapitalUsd').parentElement.style.display=hideCosts?'none':'';
-  $('historyCapitalSyp').parentElement.style.display=hideCosts?'none':'';
-  $('historyCapitalUsd').textContent='$'+fmt(capital);
-  $('historyProfitUsd').parentElement.style.display=hideProfits?'none':'';
-  $('historyProfitSyp').parentElement.style.display=hideProfits?'none':'';
-  $('historyProfitUsd').textContent='$'+fmt(profit);
-  $('historyProfitSyp').textContent=appliedRate?fmt(profit*appliedRate):'—';
-  $('historyCapitalSyp').textContent=appliedRate?fmt(capital*appliedRate):'—';
-  if(!selected.length){const e=document.createElement('div');e.className='empty';e.textContent='ما في شحنات محفوظة ضمن هالفترة.';host.append(e);return;}
-  selected.forEach(x=>{
-   const card=document.createElement('div');card.className='transactions-item';
-   const title=document.createElement('strong');title.textContent=(x.serviceName||'شحنة')+' · '+fmt(x.coins,0)+' كوين';
-   card.append(title,makeCopyButton(x.coins));
-   const a=document.createElement('div');a.textContent='المقبوض: $'+fmt(x.usd,2);card.append(a);
-   const costLine=document.createElement('div');costLine.textContent='تكلفة الكوينزات: $'+fmt(x.costUsd,2);costLine.style.display=hideCosts?'none':'';card.append(costLine);
-   const b=document.createElement('div');b.textContent='الربح: $'+fmt(x.profitUsd,2);b.style.display=hideProfits?'none':'';card.append(b);
-   const t=document.createElement('div');t.textContent='التاريخ والوقت: '+new Date(x.savedAt).toLocaleString('ar-SY');card.append(t);
-   const del=document.createElement('button');del.type='button';del.className='danger small';del.textContent='حذف الشحنة';
-   del.addEventListener('click',()=>{if(!confirm('متأكد من حذف هالشحنة نهائياً؟'))return;const next=transactions.filter(y=>y!==x);try{rememberDeletedTransactions([transactionKey(x)]);localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف الشحنة.');}});
-   card.append(del);host.append(card);
-  });
- }
- $('historyPeriod').addEventListener('change',renderHistory);
- $('deleteAllHistory').addEventListener('click',()=>{if(!transactions.length)return;if(!confirm('متأكد من حذف جميع الشحنات المحفوظة نهائياً؟'))return;try{rememberDeletedTransactions(transactions.map(transactionKey));localStorage.setItem(HISTORY_STORAGE,'[]');transactions=[];renderHistory();if(cloudReady)syncCloud();}catch(e){alert('تعذر حذف السجلات.');}});
- $('saveTransaction').addEventListener('click',function(){
-  const s=getSelected(),usd=num($('amountUsd').value),syp=num($('amountSyp').value),coins=s&&usd>0?usd/s.sell*s.coins:0;
-  if(!s||!(usd>0)||!(coins>0)||!(syp>0)){$('saveStatus').textContent='أدخل المبلغ بالدولار وتأكد من توفر قيمة الليرة قبل الحفظ.';return;}
-  const cost=coins/s.coins*s.buy,profit=usd-cost;
-  const record={serviceName:s.name||'شحنة',serviceCoins:s.coins,coins:coins,usd:usd,syp:syp,costUsd:cost,profitUsd:profit,savedAt:new Date().toISOString()};
-  const next=transactions.slice();next.unshift(record);
-  try{localStorage.setItem(HISTORY_STORAGE,JSON.stringify(next));transactions=next;renderHistory();if(cloudReady)syncCloud();$('saveStatus').textContent='تم الحفظ بنجاح ✓';}
-  catch(err){$('saveStatus').textContent='تعذّر الحفظ؛ مساحة التخزين غير كافية.';}
- });
-
- async function fetchRate(){
-  if(rateLoading)return;
-  rateLoading=true;
-  const status=$('rateStatus');status.classList.remove('error');status.textContent='جارٍ تحديث سعر الصرف…';
-  try{
-   const controller=new AbortController();
-   const timer=setTimeout(()=>controller.abort(),15000);
-   let res;
-   try{res=await fetch('/api/rate?ts='+Date.now(),{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});}
-   finally{clearTimeout(timer);}
-   let data;
-   try{data=await res.json();}catch(e){throw new Error('استجابة خادم السعر ليست JSON صالحة');}
-   if(!res.ok)throw new Error(data&&data.error?data.error:'HTTP '+res.status);
-   const value=Number(data.rate);
-   if(!(value>0&&Number.isFinite(value)))throw new Error('الخادم لم يرجع سعراً صالحاً للدولار');
-   rate=value;
-   rateUpdated=data.timestampUtc||null;
-   rateSource=data.source||'مصدر سعر الصرف الحالي';
-   const appliedRate=effectiveRate();
-   $('rateValue').textContent=fmt(appliedRate,2);
-   if(activeInput==='usd'&&$('amountUsd').value.trim())$('amountSyp').value=fmt(num($('amountUsd').value)*appliedRate,2);
-   else if(activeInput==='syp'&&$('amountSyp').value.trim())$('amountUsd').value=fmt(num($('amountSyp').value)/appliedRate,2);
-   calculate();renderHistory();
-   const when=rateUpdated?new Date(rateUpdated).toLocaleString('ar-SY',{dateStyle:'short',timeStyle:'short'}):'وقت التحديث غير متوفر';
-   status.textContent='المصدر: '+rateSource+' · سعر السوق: '+fmt(rate,2)+' · بعد هامش ربح 1%: '+fmt(appliedRate,2)+' ليرة جديدة لكل دولار · آخر تحديث: '+when;
-  }catch(err){
-   status.classList.add('error');
-   const reason=err&&err.name==='AbortError'?'انتهت مهلة الاتصال بخادم السعر':(err&&err.message?err.message:'خطأ غير معروف');
-   status.textContent=rate?'تعذّر تحديث السعر؛ عم نستخدم آخر سعر ناجح ('+fmt(rate,2)+'). سبب الخطأ: '+reason:'تعذّر جلب سعر الصرف. السبب: '+reason;
-   if(!rate)$('rateValue').textContent='غير متاح';
-   calculate();
-  }finally{
-   rateLoading=false;
-  }
- }
- window.addEventListener('beforeunload',()=>saveUiState());startPrivateApp();setInterval(()=>{if(cloudReady)syncCloud();},60000);setInterval(fetchRate,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady)fetchRate();});
-})();
-</script>
-</body></html>
+function coinsPerUsd(a){return a.sell>0?a.coins/a.sell:0;}
+function openCalc(i){current=apps[i];$('calcName').textContent=current.name;$('inUsd').value='';$('inSyp').value='';$('inCoins').value='';show('calc');}
+function sync(from){
+ if(!current)return;var cpu=coinsPerUsd(current),usd=0;
+ if(from==='usd')usd=parseFloat($('inUsd').value)||0;
+ if(from==='syp')usd=rate>0?(parseFloat($('inSyp').value)||0)/rate:0;
+ if(from==='coins')usd=cpu>0?(parseFloat($('inCoins').value)||0)/cpu:0;
+ if(from!=='usd')$('inUsd').value=usd?usd.toFixed(3):'';
+ if(from!=='syp')$('inSyp').value=usd?Math.round(usd*rate):'';
+ if(from!=='coins')$('inCoins').value=usd?Math.floor(usd*cpu).toLocaleString('en-US'):'';
+}
+$('inUsd').addEventListener('input',function(){sync('usd');});
+$('inSyp').addEventListener('input',function(){sync('syp');});
+$('inCoins').addEventListener('input',function(){this.value=this.value.replace(/[^0-9.]/g,'');sync('coins');});
+$('settingsBtn').onclick=function(){render();show('settings');};
+$('backBtn').onclick=function(){show('home');};
+$('backBtn2').onclick=function(){render();show('home');};
+$('rate').addEventListener('input',function(){rate=parseFloat(this.value)||0;localStorage.setItem(RATE,rate);});
+$('fImg').addEventListener('change',function(){
+ var f=this.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){var img=new Image();img.onload=function(){
+   var c=document.createElement('canvas'),s=Math.min(1,300/img.width);
+   c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   imgData=c.toDataURL('image/jpeg',0.85);};img.src=r.result;};
+ r.readAsDataURL(f);
+});
+function startEdit(i){editIndex=i;var a=apps[i];imgData=a.img||'';
+ $('formTitle').textContent='تعديل تطبيق';$('fName').value=a.name;$('fCoins').value=a.coins;$('fMin').value=a.min;$('fBuy').value=a.buy;$('fSell').value=a.sell;
+ $('cancelEdit').classList.remove('hidden');window.scrollTo(0,0);}
+$('cancelEdit').onclick=function(){editIndex=-1;imgData='';$('formTitle').textContent='إضافة تطبيق';
+ ['fName','fCoins','fMin','fBuy','fSell'].forEach(function(id){$(id).value='';});this.classList.add('hidden');};
+$('saveApp').onclick=function(){
+ var a={name:$('fName').value.trim(),img:imgData,coins:parseFloat($('fCoins').value)||0,min:parseFloat($('fMin').value)||0,buy:parseFloat($('fBuy').value)||0,sell:parseFloat($('fSell').value)||0};
+ if(!a.name||!a.coins||!a.sell){alert('عبّي الاسم وعدد الكوينزات وسعر البيع على الأقل.');return;}
+ if(editIndex>=0)apps[editIndex]=a;else apps.push(a);
+ save();$('cancelEdit').click();render();alert('انحفظ التطبيق ✅');
+};
+render();
+</script></body></html>
