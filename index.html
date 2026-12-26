@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>حاسبة شحن الكوينزات</title>
+<title>حاسبة شحن الكوينزات</title><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#0a0a2e">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#0b1626;color:#eef4ff;padding:16px 14px 40px}
 h1{font-size:24px;margin:6px 0 2px}.sub{color:#9db4d0;margin-bottom:16px}
@@ -284,6 +284,14 @@ function autoRate(){
  }).catch(function(){});
 }
 autoRate();setInterval(autoRate,900000);
+
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('app-sw.js').catch(function(){});
+var deferredInstall=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;});
+$('installBtn').onclick=function(){
+ if(deferredInstall){deferredInstall.prompt();deferredInstall=null;}
+ else alert('من قائمة المتصفح ⋮ اختر: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');};
 
 render();
 </script></body></html>
