@@ -58,6 +58,11 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .promo-btn{margin-top:10px;background:#fff;color:#1e3a8a;border-radius:999px;font-weight:800;padding:8px 22px}
 .promo-coins{font-size:34px;text-align:center}
 .home-nav{margin-top:18px;background:#0d1d33;border-radius:18px;padding:12px 0}
+
+.fin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.fin-card{background:rgba(6,78,59,.55);border:1px solid rgba(52,211,153,.45);border-radius:16px;padding:12px;text-align:right}
+.fin-card span{color:#a7f3d0;font-size:13px;display:block}
+.fin-card strong{color:#34d399;font-size:24px}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -82,6 +87,12 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
     <input id="inCoins" class="glow-input" inputmode="decimal" placeholder="0">
     <div class="glow-unit">كوينز</div>
     <div class="glow-approx" id="approxUsd">≈ $0</div>
+  </div>
+  <div class="fin-grid">
+    <div class="fin-card"><span>تكلفة الكوينزات بالدولار</span><strong id="finCostUsd">$0.00</strong></div>
+    <div class="fin-card"><span>تكلفة الكوينزات بالليرة السورية الجديدة</span><strong id="finCostSyp">0</strong></div>
+    <div class="fin-card"><span>الربح بالليرة السورية</span><strong id="finProfitSyp">0</strong></div>
+    <div class="fin-card"><span>الربح بالدولار</span><strong id="finProfitUsd">$0.00</strong></div>
   </div>
   <div class="two-cols">
     <div class="mini-card"><div class="mini-head"><span class="badge green">$</span><span>الدولار<br><small>USD</small></span></div><input id="inUsd" inputmode="decimal" placeholder="0"></div>
@@ -184,6 +195,11 @@ function sync(from){
  if(from!=='usd')$('inUsd').value=usd?usd.toFixed(3):'';
  if(from!=='syp')$('inSyp').value=usd?Math.round(usd*rate):'';
  if(from!=='coins')$('inCoins').value=usd?Math.floor(usd*cpu).toLocaleString('en-US'):'';$('approxUsd').textContent='≈ $'+(usd?usd.toFixed(3):'0');$('rateLine').textContent='1$ = '+rate+' ل.س';
+ var coinsNow=usd*cpu,cost=current.coins>0?coinsNow/current.coins*current.buy:0,profit=usd-cost;
+ $('finCostUsd').textContent='$'+cost.toFixed(2);
+ $('finCostSyp').textContent=Math.round(cost*rate).toLocaleString('en-US');
+ $('finProfitSyp').textContent=Math.round(profit*rate).toLocaleString('en-US');
+ $('finProfitUsd').textContent='$'+profit.toFixed(2);
 }
 $('inUsd').addEventListener('input',function(){sync('usd');});
 $('inSyp').addEventListener('input',function(){sync('syp');});
