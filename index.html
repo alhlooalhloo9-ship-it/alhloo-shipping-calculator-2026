@@ -63,6 +63,9 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .fin-card{background:rgba(6,78,59,.55);border:1px solid rgba(52,211,153,.45);border-radius:16px;padding:12px;text-align:right}
 .fin-card span{color:#a7f3d0;font-size:13px;display:block}
 .fin-card strong{color:#34d399;font-size:24px}
+
+.glow-box{position:sticky;top:0;z-index:5;background:radial-gradient(ellipse at center,#3b1470,#160a38 75%);border-radius:20px}
+.mini-card input{direction:ltr;text-align:left}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -261,6 +264,11 @@ $('navLedger').onclick=function(){renderLedger();show('ledger');};
 $('navSettings').onclick=function(){render();show('settings');};
 $('navApps').onclick=function(){window.scrollTo(0,0);};
 (function(){var ops=getOps();$('balancePill').textContent=ops.reduce(function(s,o){return s+o.profit;},0).toFixed(2);})();
+
+
+['inUsd','inSyp','inCoins'].forEach(function(id){var el=$(id);
+ el.addEventListener('focus',function(){setTimeout(function(){el.select();document.querySelector('.glow-box').scrollIntoView({behavior:'smooth',block:'start'});},50);});
+ el.addEventListener('click',function(){el.select();});});
 
 render();
 </script></body></html>
