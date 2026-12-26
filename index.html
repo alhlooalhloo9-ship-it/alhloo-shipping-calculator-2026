@@ -270,5 +270,18 @@ $('navApps').onclick=function(){window.scrollTo(0,0);};
  el.addEventListener('focus',function(){setTimeout(function(){el.select();document.querySelector('.glow-box').scrollIntoView({behavior:'smooth',block:'start'});},50);});
  el.addEventListener('click',function(){el.select();});});
 
+
+function autoRate(){
+ fetch('https://alhlooalhloo9-ship-it.github.io/-/rates.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+  var sell=parseFloat(d.usd&&d.usd.sell);if(!sell)return;
+  var margin=parseFloat(localStorage.getItem('coins_margin')||'13.5');
+  rate=Math.round((sell+margin)*10)/10;
+  localStorage.setItem('coins_rate_v1',rate);
+  var ri=$('rateInput');if(ri)ri.value=rate;
+  var rl=$('rateLine');if(rl)rl.textContent='1$ = '+rate+' ل.س (محدّث تلقائياً)';
+ }).catch(function(){});
+}
+autoRate();setInterval(autoRate,900000);
+
 render();
 </script></body></html>
