@@ -234,14 +234,6 @@ $('clearOps').onclick=function(){if(confirm('حذف كل العمليات الم
 $('exportOps').onclick=function(){
  var lines=getOps().map(function(o){var d=new Date(o.t);return d.toLocaleDateString('en-GB')+' | '+o.app+' | '+o.coins+' كوينز | '+o.syp+' ل.س | ربح $'+o.profit.toFixed(3);});
  if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));alert('اننسخ الجدول ✅');};
-$('saveOp').onclick=function(){
- if(!current)return;
- var usd=parseFloat($('inUsd').value)||0,coins=parseFloat($('inCoins').value.replace(/,/g,''))||0,syp=parseFloat($('inSyp').value)||0;
- if(!coins||!usd){alert('احسب أول شي وبعدين احفظ.');return;}
- var cost=current.sell>0?coins/current.coins*current.buy:0;
- var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});
- localStorage.setItem(OPS,JSON.stringify(ops));
- this.textContent='انحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='💾 حفظ العملية بالحافظة';},1500);};
 
 
 $('appSearch').addEventListener('input',function(){var q=this.value.trim();
