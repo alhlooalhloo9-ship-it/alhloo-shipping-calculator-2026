@@ -115,6 +115,49 @@ footer{text-align:center;color:#71839b;font-size:11px;margin-top:22px}
 
 </section>
  </section>
+
+<section class="panel" id="profitCalcPanel" style="margin-top:16px">
+ <div class="panel-head"><h2>حاسبة الربح بدون خسارة</h2></div>
+ <p class="note">احسب على سعر إضافة الرصيد الحقيقي عندك، مو على سعر السوق. الحاسبة بتشيل ربحك أول شي وبعدين بتحسب الكوينز.</p>
+ <div class="grid">
+  <div class="field"><label for="pcAmount">مبلغ الزبون بالليرة السورية الجديدة</label><input id="pcAmount" inputmode="decimal" value="500"></div>
+  <div class="field"><label for="pcRate">سعر إضافة الرصيد (كل دولار كم ليرة)</label><input id="pcRate" inputmode="decimal" value="155"></div>
+  <div class="field"><label for="pcCoinsPerUsd">الكوينزات مقابل كل 1 دولار</label><input id="pcCoinsPerUsd" inputmode="decimal" value="6300"></div>
+  <div class="field"><label for="pcProfit">ربحك المطلوب بالدولار</label><input id="pcProfit" inputmode="decimal" value="0.5"></div>
+  <div class="field"><label for="pcCoinsWanted">أو: كوينزات بدك تشحنها للزبون</label><input id="pcCoinsWanted" inputmode="decimal" placeholder="اتركها فاضية إذا حسبت بالمبلغ"></div>
+ </div>
+ <div class="results">
+  <div class="result"><span>الرصيد اللي بيوصلك بالدولار</span><strong id="pcReceived">$0.00</strong></div>
+  <div class="result"><span>حق الشحن بعد شيل ربحك</span><strong id="pcCharge">$0.00</strong></div>
+  <div class="result" style="grid-column:1/-1"><span>اشحن للزبون هالكوينزات</span><div class="coin-value-row"><strong id="pcCoins">0</strong><button type="button" class="copy-coin" id="pcCopy">نسخ</button></div></div>
+  <div class="result"><span>ربحك بالليرة</span><strong id="pcProfitSyp">0</strong></div>
+  <div class="result"><span>السعر اللي لازم تقبضو إذا شحنت الكوينزات المطلوبة</span><strong id="pcPrice">—</strong></div>
+ </div>
+ <div class="status" id="pcWarn" aria-live="polite"></div>
+</section>
+<script>
+(function(){
+ var ids=['pcAmount','pcRate','pcCoinsPerUsd','pcProfit','pcCoinsWanted'];
+ ids.forEach(function(id){var v=localStorage.getItem('pc_'+id);if(v!==null&&v!=='')document.getElementById(id).value=v;});
+ function num(id){return parseFloat(document.getElementById(id).value)||0;}
+ function calc(){
+  ids.forEach(function(id){localStorage.setItem('pc_'+id,document.getElementById(id).value);});
+  var amount=num('pcAmount'),rate=num('pcRate'),cpu=num('pcCoinsPerUsd'),profit=num('pcProfit'),wanted=num('pcCoinsWanted');
+  var received=rate>0?amount/rate:0;
+  var charge=Math.max(received-profit,0);
+  var coins=Math.floor(charge*cpu);
+  document.getElementById('pcReceived').textContent='$'+received.toFixed(3);
+  document.getElementById('pcCharge').textContent='$'+charge.toFixed(3);
+  document.getElementById('pcCoins').textContent=coins.toLocaleString('en-US');
+  document.getElementById('pcProfitSyp').textContent=Math.round(profit*rate).toLocaleString('en-US')+' ليرة';
+  document.getElementById('pcPrice').textContent=(wanted>0&&cpu>0&&rate>0)?Math.ceil((wanted/cpu+profit)*rate).toLocaleString('en-US')+' ليرة':'—';
+  document.getElementById('pcWarn').textContent=(received>0&&received<=profit)?'انتبه: مبلغ الزبون ما بيغطي ربحك، رح تخسر. زيد السعر أو قلّل الربح.':'';
+ }
+ ids.forEach(function(id){document.getElementById(id).addEventListener('input',calc);});
+ document.getElementById('pcCopy').addEventListener('click',function(){navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('pcCoins').textContent.replace(/,/g,''));this.textContent='تم النسخ';var b=this;setTimeout(function(){b.textContent='نسخ';},1500);});
+ calc();
+})();
+</script>
 </main>
 <footer>تُحفظ الخدمات على هذا الجهاز والمتصفح فقط.</footer>
 <div id="backExitToast" role="status" aria-live="polite">اضغط رجوع مرة ثانية للخروج</div>
