@@ -291,8 +291,7 @@ $('navApps').onclick=function(){window.scrollTo(0,0);};
 function autoRate(){
  fetch('https://alhlooalhloo9-ship-it.github.io/-/rates.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
   var sell=parseFloat(d.usd&&d.usd.sell);if(!sell)return;
-  var margin=parseFloat(store.getItem('coins_margin')||'13.5');
-  rate=Math.round((sell+margin)*10)/10;
+  rate=Math.round(sell*1.05*10)/10;
   store.setItem('coins_rate_v1',rate);
   var ri=$('rateInput');if(ri)ri.value=rate;
   var rl=$('rateLine');if(rl)rl.textContent='1$ = '+rate+' ل.س (محدّث تلقائياً)';
