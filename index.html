@@ -120,6 +120,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 </section>
 
 <section id="settings" class="hidden">
+ <div class="panel"><button class="primary" id="installBtn" style="width:100%">📲 تثبيت التطبيق على الشاشة</button></div>
  <div class="row" style="margin:0 0 12px"><button id="backBtn2">← رجوع</button><strong style="font-size:20px;align-self:center">الإعدادات</strong></div>
  <div class="panel" style="margin-top:0">
   <div class="field"><label>سعر إضافة الرصيد (كل 1 دولار كم ليرة سورية جديدة)</label><input id="rate" inputmode="decimal"></div>
@@ -290,7 +291,7 @@ autoRate();setInterval(autoRate,900000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('app-sw.js').catch(function(){});
 var deferredInstall=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;});
-$('installBtn').onclick=function(){
+var ib=$('installBtn');if(ib)ib.onclick=function(){
  if(deferredInstall){deferredInstall.prompt();deferredInstall=null;}
  else alert('من قائمة المتصفح ⋮ اختر: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');};
 
