@@ -68,7 +68,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
  <div class="sec-head"><strong>كل التطبيقات</strong><button id="ledgerBtn" class="link-btn">الحافظة 🗂️</button></div>
  <div class="grid3" id="grid"></div>
  <p class="note" id="emptyNote"></p>
- <div class="promo"><div><div class="promo-title">خصم 20%</div><div>على أول عملية شحن</div><button class="promo-btn" id="promoBtn">اشحن الآن</button></div><div class="promo-coins">🪙🪙<br>🪙</div></div>
+
  <div class="bottom-nav home-nav"><span class="active">🏠<br>الرئيسية</span><span id="navApps">▦<br>التطبيقات</span><span id="navLedger">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
 </section>
 
@@ -88,7 +88,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
     <div class="mini-card"><div class="mini-head"><span class="badge pink">ل.س</span><span>السوري<br><small>SYP</small></span></div><input id="inSyp" inputmode="decimal" placeholder="0"></div>
   </div>
   <div class="rate-line">⇄ <span id="rateLine"></span></div>
-  <button class="charge-btn" id="copyCoins">اشحن الآن 🪙</button><button class="charge-btn" id="saveOp" style="margin-top:10px;background:linear-gradient(90deg,#059669,#0ea5a4)">💾 حفظ العملية بالحافظة</button>
+  <button class="charge-btn" id="copyCoins">اشحن الآن 🪙</button>
   <div class="calc-note">🛡️ سيتم نسخ عدد الكوينزات فوراً</div>
   <div class="bottom-nav"><span class="active">🏠<br>الرئيسية</span><span>🎁<br>المكافآت</span><span>👛<br>المحفظة</span><span>👤<br>حسابي</span></div>
  </div>
@@ -208,7 +208,7 @@ $('saveApp').onclick=function(){
  if(editIndex>=0)apps[editIndex]=a;else apps.push(a);
  save();$('cancelEdit').click();render();alert('انحفظ التطبيق ✅');
 };
-$('copyCoins').onclick=function(){var v=$('inCoins').value.replace(/,/g,'');if(v&&navigator.clipboard)navigator.clipboard.writeText(v);this.textContent='تم نسخ الكوينزات ✅';var b=this;setTimeout(function(){b.textContent='اشحن الآن 🪙';},1500);};
+$('copyCoins').onclick=function(){var v=$('inCoins').value.replace(/,/g,'');if(v&&navigator.clipboard)navigator.clipboard.writeText(v);if(current&&v){var usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;if(coins&&usd){var cost=current.sell>0?coins/current.coins*current.buy:0;var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});localStorage.setItem(OPS,JSON.stringify(ops));}}this.textContent='اننسخت وانحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='اشحن الآن 🪙';},1500);};
 
 var OPS='coins_ops_v1';
 function getOps(){return JSON.parse(localStorage.getItem(OPS)||'[]');}
@@ -246,7 +246,6 @@ $('saveOp').onclick=function(){
 
 $('appSearch').addEventListener('input',function(){var q=this.value.trim();
  document.querySelectorAll('.tile').forEach(function(t){t.style.display=t.dataset.name.includes(q)?'':'none';});});
-$('promoBtn').onclick=function(){if(apps.length)openCalc(0);};
 $('navLedger').onclick=function(){renderLedger();show('ledger');};
 $('navSettings').onclick=function(){render();show('settings');};
 $('navApps').onclick=function(){window.scrollTo(0,0);};
