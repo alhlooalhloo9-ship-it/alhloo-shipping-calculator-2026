@@ -66,6 +66,23 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 
 .glow-box{position:sticky;top:0;z-index:5;background:radial-gradient(ellipse at center,#3b1470,#160a38 75%);border-radius:20px}
 .mini-card input{direction:ltr;text-align:left}
+
+.gold-title{color:#fbbf24}
+.summary-card{margin:18px 0 16px;border:1px solid rgba(251,191,36,.65);border-radius:22px;padding:18px 14px;background:linear-gradient(160deg,rgba(76,29,149,.55),rgba(10,10,46,.9));box-shadow:0 0 26px rgba(251,191,36,.18);position:sticky;top:0;z-index:5}
+.summary-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:14px}
+.summary-coins{text-align:right}.summary-coins span{color:#d8b4fe}
+.summary-coins input{background:transparent;border:0;font-size:40px;font-weight:900;color:#fff;width:190px;padding:2px 0;direction:ltr;text-align:left}
+.coin-pile{font-size:40px;line-height:1.1}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:14px}
+.stats-row div{border-left:1px solid rgba(255,255,255,.12);padding:0 4px}
+.stats-row div:last-child{border-left:0}
+.stats-row span{color:#b7a8e8;font-size:11px;display:block;min-height:30px}
+.stats-row strong{font-size:17px}.stats-row .green{color:#34d399}
+.field-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.field-row input{flex:1;background:transparent;border:0;font-size:24px;font-weight:800;direction:ltr;text-align:left;padding:0}
+.field-label{font-weight:700;text-align:right}.field-label small{color:#9db4d0}
+.badge.gold{background:transparent;font-size:22px;padding:0}
+.rate-pill{display:inline-block;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 18px;color:#d8b4fe;margin:4px 0 16px}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -82,28 +99,24 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 
 <section id="calc" class="hidden">
  <div class="calc-screen">
-  <div class="calc-top"><button id="backBtn" class="icon-btn">←</button><strong id="calcName">SUGO</strong><span class="coin-emoji">🪙</span></div>
-  <h2 class="calc-title">حاسبة شحن الكوينزات</h2>
-  <div class="calc-sub">أدخل المبلغ لعرض الكوينزات</div>
-  <div class="glow-box">
-    <div class="glow-label">🪙 الكوينزات</div>
-    <input id="inCoins" class="glow-input" inputmode="decimal" placeholder="0">
-    <div class="glow-unit">كوينز</div>
-    <div class="glow-approx" id="approxUsd">≈ $0</div>
+  <div class="calc-top"><button id="backBtn" class="icon-btn">←</button><strong class="gold-title">🛡️ حاسبة شحن الكوينزات</strong><span id="calcName"></span></div>
+  <div class="summary-card">
+    <div class="summary-top">
+      <div class="summary-coins"><span>الكوينزات</span><input id="inCoins" inputmode="decimal" placeholder="0"></div>
+      <div class="coin-pile">🪙🪙<br>🪙</div>
+    </div>
+    <div class="stats-row">
+      <div><span>تكلفة الكوينزات بالدولار</span><strong id="finCostUsd">$0.00</strong></div>
+      <div><span>تكلفة الكوينزات بالليرة السورية</span><strong id="finCostSyp">0</strong></div>
+      <div><span>الربح بالليرة السورية</span><strong class="green" id="finProfitSyp">0</strong></div>
+      <div><span>الربح بالدولار</span><strong class="green" id="finProfitUsd">$0.00</strong></div>
+    </div>
   </div>
-  <div class="fin-grid">
-    <div class="fin-card"><span>تكلفة الكوينزات بالدولار</span><strong id="finCostUsd">$0.00</strong></div>
-    <div class="fin-card"><span>تكلفة الكوينزات بالليرة السورية الجديدة</span><strong id="finCostSyp">0</strong></div>
-    <div class="fin-card"><span>الربح بالليرة السورية</span><strong id="finProfitSyp">0</strong></div>
-    <div class="fin-card"><span>الربح بالدولار</span><strong id="finProfitUsd">$0.00</strong></div>
-  </div>
-  <div class="two-cols">
-    <div class="mini-card"><div class="mini-head"><span class="badge green">$</span><span>الدولار<br><small>USD</small></span></div><input id="inUsd" inputmode="decimal" placeholder="0"></div>
-    <div class="mini-card"><div class="mini-head"><span class="badge pink">ل.س</span><span>السوري<br><small>SYP</small></span></div><input id="inSyp" inputmode="decimal" placeholder="0"></div>
-  </div>
-  <div class="rate-line">⇄ <span id="rateLine"></span></div>
-  <button class="charge-btn" id="copyCoins">اشحن الآن 🪙</button>
-  <div class="calc-note">🛡️ سيتم نسخ عدد الكوينزات فوراً</div>
+  <div class="field-row"><span class="badge green">$</span><input id="inUsd" inputmode="decimal" placeholder="0"><span class="field-label">الدولار<br><small>USD</small></span></div>
+  <div class="field-row"><span class="badge gold">🪙</span><input id="inSyp" inputmode="decimal" placeholder="0"><span class="field-label">السوري<br><small>SYP</small></span></div>
+  <div class="rate-pill">⇄ <span id="rateLine"></span></div>
+  <button class="charge-btn" id="copyCoins">⚡ اشحن الآن</button>
+  <div class="calc-note">🛡️ سيتم نسخ عدد الكوينزات وحفظ الشحنة بالحافظة فوراً</div>
   <div class="bottom-nav"><span class="active">🏠<br>الرئيسية</span><span>🎁<br>المكافآت</span><span>👛<br>المحفظة</span><span>👤<br>حسابي</span></div>
  </div>
 </section>
@@ -201,7 +214,7 @@ function sync(from){
  if(from==='coins')usd=cpu>0?(parseFloat($('inCoins').value)||0)/cpu:0;
  if(from!=='usd')$('inUsd').value=usd?usd.toFixed(3):'';
  if(from!=='syp')$('inSyp').value=usd?Math.round(usd*rate):'';
- if(from!=='coins')$('inCoins').value=usd?Math.floor(usd*cpu).toLocaleString('en-US'):'';$('approxUsd').textContent='≈ $'+(usd?usd.toFixed(3):'0');$('rateLine').textContent='1$ = '+rate+' ل.س';
+ if(from!=='coins')$('inCoins').value=usd?Math.floor(usd*cpu).toLocaleString('en-US'):'';$('rateLine').textContent='1$ = '+rate+' ل.س';
  var coinsNow=usd*cpu,cost=current.coins>0?coinsNow/current.coins*current.buy:0,profit=usd-cost;
  $('finCostUsd').textContent='$'+cost.toFixed(2);
  $('finCostSyp').textContent=Math.round(cost*rate).toLocaleString('en-US');
@@ -234,7 +247,7 @@ $('saveApp').onclick=function(){
  if(editIndex>=0)apps[editIndex]=a;else apps.push(a);
  save();$('cancelEdit').click();render();alert('انحفظ التطبيق ✅');
 };
-$('copyCoins').onclick=function(){var v=$('inCoins').value.replace(/,/g,'');if(v&&navigator.clipboard)navigator.clipboard.writeText(v);if(current&&v){var usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;if(coins&&usd){var cost=current.sell>0?coins/current.coins*current.buy:0;var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});store.setItem(OPS,JSON.stringify(ops));}}this.textContent='اننسخت وانحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='اشحن الآن 🪙';},1500);};
+$('copyCoins').onclick=function(){var v=$('inCoins').value.replace(/,/g,'');if(v&&navigator.clipboard)navigator.clipboard.writeText(v);if(current&&v){var usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;if(coins&&usd){var cost=current.sell>0?coins/current.coins*current.buy:0;var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});store.setItem(OPS,JSON.stringify(ops));}}this.textContent='اننسخت وانحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='⚡ اشحن الآن';},1500);};
 
 var OPS='coins_ops_v1';
 function getOps(){return JSON.parse(store.getItem(OPS)||'[]');}
@@ -271,7 +284,7 @@ $('navApps').onclick=function(){window.scrollTo(0,0);};
 
 
 ['inUsd','inSyp','inCoins'].forEach(function(id){var el=$(id);
- el.addEventListener('focus',function(){setTimeout(function(){el.select();document.querySelector('.glow-box').scrollIntoView({behavior:'smooth',block:'start'});},50);});
+ el.addEventListener('focus',function(){setTimeout(function(){el.select();document.querySelector('.summary-card').scrollIntoView({behavior:'smooth',block:'start'});},50);});
  el.addEventListener('click',function(){el.select();});});
 
 
