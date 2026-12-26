@@ -106,6 +106,21 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 var KEY='coins_apps_v1',RATE='coins_rate_v1';
 var apps=JSON.parse(localStorage.getItem(KEY)||'null');
 if(!apps){apps=[{name:'SUGO',img:'',coins:12500,min:12500,buy:3.145,sell:3.57}];save();}
+var SEED=[
+{name:'سوكو',img:'',coins:12500,min:12500,buy:1.75,sell:3},
+{name:'Loll',img:'',coins:550000,min:550000,buy:4.28,sell:5},
+{name:'تايمي',img:'',coins:55000,min:55000,buy:0.81,sell:1},
+{name:'اكس',img:'',coins:8000,min:8000,buy:0.84,sell:1},
+{name:'مرحبا',img:'',coins:3000000,min:3000000,buy:1.05,sell:1.5},
+{name:'SOUL STAR',img:'',coins:10000,min:10000,buy:1.11,sell:1.5},
+{name:'سوشيل كرستال',img:'',coins:1000,min:1000,buy:1.78,sell:2},
+{name:'Yoki',img:'',coins:10000,min:10000,buy:0.59,sell:1},
+{name:'Taka',img:'',coins:10000,min:10000,buy:1,sell:1.3}];
+if(!localStorage.getItem('coins_seeded_v2')){
+ apps=apps.filter(function(a){return a.name!=='SUGO';});
+ SEED.forEach(function(s){if(!apps.some(function(a){return a.name===s.name;}))apps.push(s);});
+ localStorage.setItem('coins_seeded_v2','1');save();
+}
 var rate=parseFloat(localStorage.getItem(RATE))||155;
 var current=null,editIndex=-1,imgData='';
 function save(){localStorage.setItem(KEY,JSON.stringify(apps));}
