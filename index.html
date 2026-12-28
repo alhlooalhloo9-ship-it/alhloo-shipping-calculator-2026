@@ -154,7 +154,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 </section>
 
 <script>
-var store=(function(){try{store.setItem('__t','1');store.removeItem('__t');return localStorage;}catch(e){var m={};return{getItem:function(k){return k in m?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];}};}})();
+var store=(function(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){var m={};return{getItem:function(k){return k in m?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];}};}})();
 var KEY='coins_apps_v1',RATE='coins_rate_v1';
 var apps=JSON.parse(store.getItem(KEY)||'null');
 if(!apps){apps=[{name:'SUGO',img:'',coins:12500,min:12500,buy:3.145,sell:3.57}];save();}
