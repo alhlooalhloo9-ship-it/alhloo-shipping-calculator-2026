@@ -93,8 +93,6 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
  <div class="sec-head"><strong>كل التطبيقات</strong><button id="ledgerBtn" class="link-btn">الحافظة 🗂️</button></div>
  <div class="grid3" id="grid"></div>
  <p class="note" id="emptyNote"></p>
-
- <div class="bottom-nav home-nav"><span class="active" id="navHome">🏠<br>الرئيسية</span><span id="navApps">▦<br>التطبيقات</span><span id="navLedger">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
 </section>
 
 <section id="calc" class="hidden">
@@ -117,7 +115,6 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="rate-pill">⇄ <span id="rateLine"></span></div>
   <button class="charge-btn" id="copyCoins">⚡ اشحن الآن</button>
   <div class="calc-note">🛡️ سيتم نسخ عدد الكوينزات وحفظ الشحنة بالحافظة فوراً</div>
-  <div class="bottom-nav"><span id="calcNavHome">🏠<br>الرئيسية</span><span id="calcNavRewards">🎁<br>المكافآت</span><span id="calcNavLedger">👛<br>المحفظة</span><span id="calcNavSettings">👤<br>حسابي</span></div>
  </div>
 </section>
 
@@ -153,6 +150,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
  <div class="panel"><h3 style="margin-top:0">التطبيقات المضافة</h3><div id="appList"></div></div>
 </section>
 
+<div class="bottom-nav"><span id="navHome">🏠<br>الرئيسية</span><span id="navApps">▦<br>التطبيقات</span><span id="navLedger">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
 <script>
 var store=(function(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){var m={};return{getItem:function(k){return k in m?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];}};}})();
 var KEY='coins_apps_v1',RATE='coins_rate_v1';
@@ -279,12 +277,8 @@ $('appSearch').addEventListener('input',function(){var q=this.value.trim();
  document.querySelectorAll('.tile').forEach(function(t){t.style.display=t.dataset.name.includes(q)?'':'none';});});
 $('navLedger').onclick=function(){renderLedger();show('ledger');};
 $('navSettings').onclick=function(){render();show('settings');};
-$('navApps').onclick=function(){window.scrollTo(0,0);};
+$('navApps').onclick=function(){show('home');window.scrollTo(0,0);};
 $('navHome').onclick=function(){show('home');window.scrollTo(0,0);};
-$('calcNavHome').onclick=function(){show('home');};
-$('calcNavRewards').onclick=function(){renderLedger();show('ledger');};
-$('calcNavLedger').onclick=function(){renderLedger();show('ledger');};
-$('calcNavSettings').onclick=function(){render();show('settings');};
 (function(){var ops=getOps();$('balancePill').textContent=ops.reduce(function(s,o){return s+o.profit;},0).toFixed(2);})();
 
 
