@@ -141,9 +141,9 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 <section id="ledger" class="hidden">
  <div class="row" style="margin:0 0 12px"><button id="backBtn3">← رجوع</button><strong style="font-size:20px;align-self:center">سجل شحن العملات</strong></div>
  <div class="sum4">
-  <div class="sc sc-day"><small>📅 اليوم</small><b id="sumDay">0</b><span id="sypDay" style="display:block;font-size:12px"></span><span id="coinsDay"></span></div>
-  <div class="sc sc-week"><small>📊 هذا الأسبوع</small><b id="sumWeek">0</b><span id="sypWeek" style="display:block;font-size:12px"></span><span id="coinsWeek"></span></div>
-  <div class="sc sc-month"><small>🏆 هذا الشهر</small><b id="sumMonth">0</b><span id="sypMonth" style="display:block;font-size:12px"></span><span id="coinsMonth"></span></div>
+  <div class="sc sc-day" id="cardDay" style="cursor:pointer"><small>📅 اليوم</small><b id="sumDay">0</b><span id="sypDay" style="display:block;font-size:12px"></span><span id="coinsDay"></span></div>
+  <div class="sc sc-week" id="cardWeek" style="cursor:pointer"><small>📊 هذا الأسبوع</small><b id="sumWeek">0</b><span id="sypWeek" style="display:block;font-size:12px"></span><span id="coinsWeek"></span></div>
+  <div class="sc sc-month" id="cardMonth" style="cursor:pointer"><small>🏆 هذا الشهر</small><b id="sumMonth">0</b><span id="sypMonth" style="display:block;font-size:12px"></span><span id="coinsMonth"></span></div>
  </div>
  <div class="cap">
   <div class="cc"><small>💰 رأس المال (تكلفة الشحنات)</small><b id="capUsd">$0</b><span id="capSyp"></span></div>
@@ -154,6 +154,11 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
  <div class="sec-head"><strong>أحدث العمليات</strong></div>
  <div id="opList"></div>
  <div class="row"><button id="exportOps">📋 نسخ الجدول</button><button class="danger" id="clearOps">حذف كل العمليات</button></div>
+</section>
+
+<section id="detail" class="hidden">
+ <div class="row" style="margin:0 0 12px"><button id="backDetail">← رجوع</button><strong id="detailTitle" style="font-size:20px;align-self:center"></strong></div>
+ <div id="detailBody"></div>
 </section>
 
 <section id="settings" class="hidden">
@@ -207,9 +212,9 @@ var rate=parseFloat(store.getItem(RATE))||155;
 var current=null,editIndex=-1,imgData='';
 function save(){store.setItem(KEY,JSON.stringify(apps));}
 function $(id){return document.getElementById(id);}
-function show(id){['home','calc','settings','ledger'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});var mp={home:'navHome',calc:'navHome',ledger:'navLedger',settings:'navSettings'};['navHome','navLedger','navApps','navSettings'].forEach(function(n){$(n).classList.toggle('on',mp[id]===n);});window.scrollTo(0,0);
+function show(id){['home','calc','settings','ledger','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});var mp={home:'navHome',calc:'navHome',ledger:'navLedger',detail:'navLedger',settings:'navSettings'};['navHome','navLedger','navApps','navSettings'].forEach(function(n){$(n).classList.toggle('on',mp[id]===n);});window.scrollTo(0,0);
  if(id!=='home'&&history.state!=='inner')history.pushState('inner','');}
-window.addEventListener('popstate',function(){render();['home','calc','settings','ledger'].forEach(function(s){$(s).classList.toggle('hidden',s!=='home');});});
+window.addEventListener('popstate',function(){render();['home','calc','settings','ledger','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!=='home');});});
 function render(){
  var g=$('grid');g.innerHTML='';
  apps.forEach(function(a,i){
@@ -343,6 +348,36 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();def
 var ib=$('installBtn');if(ib)ib.onclick=function(){
  if(deferredInstall){deferredInstall.prompt();deferredInstall=null;}
  else alert('من قائمة المتصفح ⋮ اختر: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');};
+
+function renderDetail(days,title){
+ $('detailTitle').textContent=title;
+ var ops=getOps(),now=new Date();now.setHours(0,0,0,0);
+ var html='';
+ for(var i=0;i<days;i++){
+  var day=new Date(now);day.setDate(day.getDate()-i);
+  var next=new Date(day);next.setDate(next.getDate()+1);
+  var sel=ops.filter(function(o){return o.t>=day.getTime()&&o.t<next.getTime();});
+  var pr=sel.reduce(function(a,o){return a+o.profit;},0);
+  var got=sel.reduce(function(a,o){return a+o.syp;},0);
+  var cap=sel.reduce(function(a,o){return a+(o.usd-o.profit);},0);
+  var coins=sel.reduce(function(a,o){return a+o.coins;},0);
+  var dayName=day.toLocaleDateString('ar-SY',{weekday:'long'});
+  html+='<div class="panel" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>'+dayName+' '+day.toLocaleDateString('en-GB')+'</strong><span class="pf" style="background:rgba(34,197,94,.16);color:#4ade80;border-radius:9px;padding:4px 9px;font-weight:700">ربح $'+pr.toFixed(3)+' · '+Math.round(pr*rate).toLocaleString('en-US')+' ل.س</span></div>';
+  html+='<div class="dt" style="color:#8b93b8;font-size:12px;margin:6px 0">'+sel.length+' عملية · '+coins.toLocaleString('en-US')+' كوينز · قبضت '+got.toLocaleString('en-US')+' ل.س · رأس المال $'+cap.toFixed(3)+'</div>';
+  if(!sel.length)html+='<div class="dt" style="color:#64748b;font-size:12px">ما في شحنات هاليوم</div>';
+  sel.slice().reverse().forEach(function(o){
+   var d=new Date(o.t);
+   html+='<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);font-size:13px"><span>'+o.app+' · '+o.coins.toLocaleString('en-US')+' كوينز<br><small style="color:#8b93b8">الساعة '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · قبضت '+o.syp.toLocaleString('en-US')+' ل.س</small></span><span style="color:#4ade80;font-weight:700">+$'+o.profit.toFixed(3)+'</span></div>';
+  });
+  html+='</div>';
+ }
+ $('detailBody').innerHTML=html;
+ show('detail');
+}
+$('cardDay').onclick=function(){renderDetail(1,'تفاصيل اليوم');};
+$('cardWeek').onclick=function(){renderDetail(7,'تفاصيل الأسبوع');};
+$('cardMonth').onclick=function(){renderDetail(30,'تفاصيل الشهر');};
+$('backDetail').onclick=function(){renderLedger();show('ledger');};
 
 render();
 </script></body></html>
