@@ -103,6 +103,10 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .cap .cc small{display:block;color:#8b93b8;font-size:11px}
 .cap .cc b{display:block;font-size:16px;margin-top:3px}
 .cap .cc span{font-size:11px;color:#9db4d0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99}
+.modal .box{background:#12263f;border-radius:18px;padding:20px;width:85%;max-width:320px;text-align:center}
+.modal .box p{font-size:16px;margin:0 0 16px}
+.modal .row button{flex:1}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -183,6 +187,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 </section>
 
 <div class="bottom-nav"><span id="navHome">🏠<br>الرئيسية</span><span id="navLedger">🧾<br>السجل</span><span id="navApps">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
+<div id="confirmModal" class="modal hidden"><div class="box"><p id="confirmText"></p><div class="row"><button class="danger" id="confirmYes">حذف</button><button id="confirmNo">إلغاء</button></div></div></div>
 <script>
 var store=(function(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){var m={};return{getItem:function(k){return k in m?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];}};}})();
 var KEY='coins_apps_v1',RATE='coins_rate_v1';
@@ -212,6 +217,10 @@ var rate=parseFloat(store.getItem(RATE))||155;
 var current=null,editIndex=-1,imgData='';
 function save(){store.setItem(KEY,JSON.stringify(apps));}
 function $(id){return document.getElementById(id);}
+var confirmCb=null;
+function askConfirm(txt,cb){$('confirmText').textContent=txt;confirmCb=cb;$('confirmModal').classList.remove('hidden');}
+$('confirmYes').onclick=function(){$('confirmModal').classList.add('hidden');if(confirmCb)confirmCb();};
+$('confirmNo').onclick=function(){$('confirmModal').classList.add('hidden');confirmCb=null;};
 function show(id){['home','calc','settings','ledger','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});var mp={home:'navHome',calc:'navHome',ledger:'navLedger',detail:'navLedger',settings:'navSettings'};['navHome','navLedger','navApps','navSettings'].forEach(function(n){$(n).classList.toggle('on',mp[id]===n);});window.scrollTo(0,0);
  if(id!=='home'&&history.state!=='inner')history.pushState('inner','');}
 window.addEventListener('popstate',function(){render();['home','calc','settings','ledger','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!=='home');});});
@@ -305,7 +314,7 @@ function renderLedger(){
   r.querySelector('.nm').textContent=o.app;
   r.querySelector('.dt').textContent=d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س';
   r.querySelector('.pf').textContent='+$'+o.profit.toFixed(3);
-  r.querySelector('.del').onclick=function(){if(!confirm('متأكد بدك تحذف هالشحنة؟'))return;var a=getOps();a.splice(i,1);saveOps(a);renderLedger();};
+  r.querySelector('.del').onclick=function(){askConfirm('متأكد بدك تحذف هالشحنة؟',function(){var a=getOps();a.splice(i,1);saveOps(a);renderLedger();});};
   l.appendChild(r);});
 }
 $('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
