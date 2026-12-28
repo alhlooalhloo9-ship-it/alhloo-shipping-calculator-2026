@@ -245,10 +245,11 @@ $('saveApp').onclick=function(){
  if(editIndex>=0)apps[editIndex]=a;else apps.push(a);
  save();$('cancelEdit').click();render();alert('انحفظ التطبيق ✅');
 };
-$('copyCoins').onclick=function(){var v=$('inCoins').value.replace(/,/g,'');if(v&&navigator.clipboard)navigator.clipboard.writeText(v);if(current&&v){var usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;if(coins&&usd){var cost=current.sell>0?coins/current.coins*current.buy:0;var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});store.setItem(OPS,JSON.stringify(ops));}}this.textContent='اننسخت وانحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='⚡ اشحن الآن';},1500);};
+$('copyCoins').onclick=function(){var v=$('inCoins').value.replace(/,/g,'');if(v&&navigator.clipboard)navigator.clipboard.writeText(v);if(current&&v){var usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;if(coins&&usd){var cost=current.sell>0?coins/current.coins*current.buy:0;var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});saveOps(ops);}}this.textContent='اننسخت وانحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='⚡ اشحن الآن';},1500);};
 
 var OPS='coins_ops_v1';
-function getOps(){return JSON.parse(store.getItem(OPS)||'[]');}
+function getOps(){var o=JSON.parse(store.getItem(OPS)||'[]');if(!o.length){var b=JSON.parse(store.getItem(OPS+'_backup')||'[]');if(b.length){store.setItem(OPS,JSON.stringify(b));return b;}}return o;}
+function saveOps(o){store.setItem(OPS,JSON.stringify(o));store.setItem(OPS+'_backup',JSON.stringify(o));}
 function renderLedger(){
  var ops=getOps(),now=new Date();
  function period(days){var from=new Date(now);from.setHours(0,0,0,0);from.setDate(from.getDate()-(days-1));
@@ -262,7 +263,7 @@ function renderLedger(){
   var i=ops.length-1-ri,d=new Date(o.t),r=document.createElement('div');r.className='app-row';
   r.innerHTML='<span></span><button class="danger">حذف</button>';
   r.querySelector('span').textContent=o.app+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س · ربح $'+o.profit.toFixed(3)+' · '+d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-  r.querySelector('button').onclick=function(){var a=getOps();a.splice(i,1);store.setItem(OPS,JSON.stringify(a));renderLedger();};
+  r.querySelector('button').onclick=function(){var a=getOps();a.splice(i,1);saveOps(a);renderLedger();};
   l.appendChild(r);});
 }
 $('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
