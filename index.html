@@ -143,7 +143,14 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 </section>
 
 <section id="ledger" class="hidden">
- <div class="row" style="margin:0 0 12px"><button id="backBtn3">← رجوع</button><strong style="font-size:20px;align-self:center">سجل شحن العملات</strong></div>
+ <div class="row" style="margin:0 0 12px"><button id="backBtn3">← رجوع</button><strong style="font-size:20px;align-self:center">السجل</strong></div>
+ <div class="sec-head"><strong>أحدث العمليات</strong></div>
+ <div id="opList"></div>
+ <div class="row"><button id="exportOps">📋 نسخ الجدول</button><button class="danger" id="clearOps">حذف كل العمليات</button></div>
+</section>
+
+<section id="wallet" class="hidden">
+ <div class="row" style="margin:0 0 12px"><button id="backWallet">← رجوع</button><strong style="font-size:20px;align-self:center">المحفظة</strong></div>
  <div class="sum4">
   <div class="sc sc-day" id="cardDay" style="cursor:pointer"><small>📅 اليوم</small><b id="sumDay">0</b><span id="sypDay" style="display:block;font-size:12px"></span><span id="coinsDay"></span></div>
   <div class="sc sc-week" id="cardWeek" style="cursor:pointer"><small>📊 هذا الأسبوع</small><b id="sumWeek">0</b><span id="sypWeek" style="display:block;font-size:12px"></span><span id="coinsWeek"></span></div>
@@ -155,9 +162,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="cc"><small>📈 الربح الكلي</small><b id="profUsd" style="color:#4ade80">$0</b><span id="profSyp"></span></div>
   <div class="cc"><small>🪙 مجموع الكوينزات المشحونة</small><b id="totCoins">0</b><span id="totOps"></span></div>
  </div>
- <div class="sec-head"><strong>أحدث العمليات</strong></div>
- <div id="opList"></div>
- <div class="row"><button id="exportOps">📋 نسخ الجدول</button><button class="danger" id="clearOps">حذف كل العمليات</button></div>
+ 
 </section>
 
 <section id="detail" class="hidden">
@@ -223,9 +228,9 @@ var confirmCb=null;
 function askConfirm(txt,cb){$('confirmText').textContent=txt;confirmCb=cb;$('confirmModal').classList.remove('hidden');}
 $('confirmYes').onclick=function(){$('confirmModal').classList.add('hidden');if(confirmCb)confirmCb();};
 $('confirmNo').onclick=function(){$('confirmModal').classList.add('hidden');confirmCb=null;};
-function show(id){['home','calc','settings','ledger','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});var mp={home:'navHome',calc:'navHome',ledger:'navLedger',detail:'navLedger',settings:'navSettings'};['navHome','navLedger','navApps','navSettings'].forEach(function(n){$(n).classList.toggle('on',mp[id]===n);});window.scrollTo(0,0);
+function show(id){['home','calc','settings','ledger','wallet','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});var mp={home:'navHome',calc:'navHome',ledger:'navLedger',wallet:'navApps',detail:'navLedger',settings:'navSettings'};['navHome','navLedger','navApps','navSettings'].forEach(function(n){$(n).classList.toggle('on',mp[id]===n);});window.scrollTo(0,0);
  if(id!=='home'&&history.state!=='inner')history.pushState('inner','');}
-window.addEventListener('popstate',function(){render();['home','calc','settings','ledger','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!=='home');});});
+window.addEventListener('popstate',function(){render();['home','calc','settings','ledger','wallet','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!=='home');});});
 function render(){
  var g=$('grid');g.innerHTML='';
  apps.forEach(function(a,i){
@@ -314,7 +319,7 @@ function renderLedger(){
   r.innerHTML='<img alt=""><div class="info"><div class="nm"></div><div class="dt"></div></div><span class="pf"></span><button class="del">🗑</button>';
   if(appObj&&appObj.img)r.querySelector('img').src=appObj.img;
   r.querySelector('.nm').textContent=o.app;
-  r.querySelector('.dt').textContent=d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س';
+  r.querySelector('.dt').textContent=d.toLocaleDateString('ar-SY',{weekday:'long'})+' '+d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س';
   r.querySelector('.pf').textContent='+$'+o.profit.toFixed(3);
   r.querySelector('.del').onclick=function(){askConfirm('متأكد بدك تحذف هالشحنة؟',function(){var a=getOps();a.splice(i,1);saveOps(a);renderLedger();});};
   l.appendChild(r);});
@@ -331,7 +336,7 @@ $('appSearch').addEventListener('input',function(){var q=this.value.trim();
  document.querySelectorAll('.tile').forEach(function(t){t.style.display=t.dataset.name.includes(q)?'':'none';});});
 $('navLedger').onclick=function(){renderLedger();show('ledger');};
 $('navSettings').onclick=function(){render();show('settings');};
-$('navApps').onclick=function(){renderLedger();show('ledger');};
+$('navApps').onclick=function(){renderLedger();show('wallet');};
 $('navHome').onclick=function(){show('home');window.scrollTo(0,0);};
 (function(){var ops=getOps();$('balancePill').textContent=ops.reduce(function(s,o){return s+o.profit;},0).toFixed(2);})();
 
@@ -399,6 +404,7 @@ function renderDetail(mode,offset){
 $('cardDay').onclick=function(){renderDetail('day',0);};
 $('cardWeek').onclick=function(){renderDetail('week',0);};
 $('cardMonth').onclick=function(){renderDetail('month',0);};
+$('backWallet').onclick=function(){show('home');};
 $('backDetail').onclick=function(){renderLedger();show('ledger');};
 $('detailPrev').onclick=function(){renderDetail(detailMode,detailOffset+1);};
 $('detailNext').onclick=function(){if(detailOffset>0)renderDetail(detailMode,detailOffset-1);};
