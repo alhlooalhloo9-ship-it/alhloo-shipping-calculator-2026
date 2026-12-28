@@ -417,7 +417,7 @@ $('exportBackup').onclick=function(){
  var data={apps:apps,ops:getOps(),rate:rate};
  var blob=new Blob([JSON.stringify(data)],{type:'application/json'});
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
- a.download='coins-backup.json';a.click();
+ var d=new Date(),p=function(n){return String(n).padStart(2,'0');};a.download='نسخة احتياطية لحاسبة الكوينزات '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'-'+p(d.getMinutes())+'.json';a.click();
 };
 $('importBackup').onchange=function(e){
  var f=e.target.files[0];if(!f)return;
