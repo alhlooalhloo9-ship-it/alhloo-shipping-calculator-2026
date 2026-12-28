@@ -83,6 +83,21 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .field-label{font-weight:700;text-align:right}.field-label small{color:#9db4d0}
 .badge.gold{background:transparent;font-size:22px;padding:0}
 .rate-pill{display:inline-block;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 18px;color:#d8b4fe;margin:4px 0 16px}
+.sum4{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.sum4 .sc{border-radius:14px;padding:10px 8px;text-align:center;color:#fff}
+.sum4 .sc small{display:block;font-size:11px;opacity:.9}
+.sum4 .sc b{display:block;font-size:19px;margin:3px 0}
+.sum4 .sc span{font-size:10px;opacity:.85}
+.sc-day{background:linear-gradient(160deg,#1d4ed8,#0ea5e9)}
+.sc-week{background:linear-gradient(160deg,#7c3aed,#a855f7)}
+.sc-month{background:linear-gradient(160deg,#b45309,#f59e0b)}
+.op4{display:flex;align-items:center;gap:10px;background:#0d1d33;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+.op4 img{width:38px;height:38px;border-radius:10px;object-fit:cover;background:#16283f}
+.op4 .info{flex:1;min-width:0}
+.op4 .nm{font-size:14px;font-weight:700}
+.op4 .dt{font-size:11px;color:#8b93b8;margin-top:2px}
+.op4 .pf{background:rgba(34,197,94,.16);color:#4ade80;border-radius:9px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.op4 .del{background:none;border:none;color:#64748b;font-size:15px;padding:2px}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -119,14 +134,15 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 </section>
 
 <section id="ledger" class="hidden">
- <div class="row" style="margin:0 0 12px"><button id="backBtn3">← رجوع</button><strong style="font-size:20px;align-self:center">🗂️ حافظة العمليات</strong></div>
- <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
-  <div class="card"><div class="name" id="sumDay">0</div><div class="min">ربح اليوم $</div><div class="min" id="coinsDay"></div></div>
-  <div class="card"><div class="name" id="sumWeek">0</div><div class="min">ربح الأسبوع $</div><div class="min" id="coinsWeek"></div></div>
-  <div class="card"><div class="name" id="sumMonth">0</div><div class="min">ربح الشهر $</div><div class="min" id="coinsMonth"></div></div>
+ <div class="row" style="margin:0 0 12px"><button id="backBtn3">← رجوع</button><strong style="font-size:20px;align-self:center">سجل شحن العملات</strong></div>
+ <div class="sum4">
+  <div class="sc sc-day"><small>📅 اليوم</small><b id="sumDay">0</b><span id="coinsDay"></span></div>
+  <div class="sc sc-week"><small>📊 هذا الأسبوع</small><b id="sumWeek">0</b><span id="coinsWeek"></span></div>
+  <div class="sc sc-month"><small>🏆 هذا الشهر</small><b id="sumMonth">0</b><span id="coinsMonth"></span></div>
  </div>
- <div class="panel"><h3 style="margin-top:0">كل العمليات المحفوظة</h3><div id="opList"></div>
- <div class="row"><button id="exportOps">📋 نسخ الجدول</button><button class="danger" id="clearOps">حذف كل العمليات</button></div></div>
+ <div class="sec-head"><strong>أحدث العمليات</strong></div>
+ <div id="opList"></div>
+ <div class="row"><button id="exportOps">📋 نسخ الجدول</button><button class="danger" id="clearOps">حذف كل العمليات</button></div>
 </section>
 
 <section id="settings" class="hidden">
@@ -261,9 +277,14 @@ function renderLedger(){
  var l=$('opList');l.innerHTML=ops.length?'':'<p class="note">ما في عمليات محفوظة بعد.</p>';
  ops.slice().reverse().forEach(function(o,ri){
   var i=ops.length-1-ri,d=new Date(o.t),r=document.createElement('div');r.className='app-row';
-  r.innerHTML='<span></span><button class="danger">حذف</button>';
-  r.querySelector('span').textContent=o.app+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س · ربح $'+o.profit.toFixed(3)+' · '+d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-  r.querySelector('button').onclick=function(){var a=getOps();a.splice(i,1);saveOps(a);renderLedger();};
+  r.className='op4';
+  var appObj=apps.filter(function(a){return a.name===o.app;})[0];
+  r.innerHTML='<img alt=""><div class="info"><div class="nm"></div><div class="dt"></div></div><span class="pf"></span><button class="del">🗑</button>';
+  if(appObj&&appObj.img)r.querySelector('img').src=appObj.img;
+  r.querySelector('.nm').textContent=o.app;
+  r.querySelector('.dt').textContent=d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س';
+  r.querySelector('.pf').textContent='+$'+o.profit.toFixed(3);
+  r.querySelector('.del').onclick=function(){var a=getOps();a.splice(i,1);saveOps(a);renderLedger();};
   l.appendChild(r);});
 }
 $('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
