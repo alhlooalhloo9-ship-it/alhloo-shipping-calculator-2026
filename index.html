@@ -305,7 +305,7 @@ function renderLedger(){
   r.querySelector('.nm').textContent=o.app;
   r.querySelector('.dt').textContent=d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س';
   r.querySelector('.pf').textContent='+$'+o.profit.toFixed(3);
-  r.querySelector('.del').onclick=function(){var a=getOps();a.splice(i,1);saveOps(a);renderLedger();};
+  r.querySelector('.del').onclick=function(){if(!confirm('متأكد بدك تحذف هالشحنة؟'))return;var a=getOps();a.splice(i,1);saveOps(a);renderLedger();};
   l.appendChild(r);});
 }
 $('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
