@@ -98,6 +98,11 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .op4 .dt{font-size:11px;color:#8b93b8;margin-top:2px}
 .op4 .pf{background:rgba(34,197,94,.16);color:#4ade80;border-radius:9px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap}
 .op4 .del{background:none;border:none;color:#64748b;font-size:15px;padding:2px}
+.cap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.cap .cc{background:#0d1d33;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px;text-align:center}
+.cap .cc small{display:block;color:#8b93b8;font-size:11px}
+.cap .cc b{display:block;font-size:16px;margin-top:3px}
+.cap .cc span{font-size:11px;color:#9db4d0}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -136,9 +141,15 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 <section id="ledger" class="hidden">
  <div class="row" style="margin:0 0 12px"><button id="backBtn3">← رجوع</button><strong style="font-size:20px;align-self:center">سجل شحن العملات</strong></div>
  <div class="sum4">
-  <div class="sc sc-day"><small>📅 اليوم</small><b id="sumDay">0</b><span id="coinsDay"></span></div>
-  <div class="sc sc-week"><small>📊 هذا الأسبوع</small><b id="sumWeek">0</b><span id="coinsWeek"></span></div>
-  <div class="sc sc-month"><small>🏆 هذا الشهر</small><b id="sumMonth">0</b><span id="coinsMonth"></span></div>
+  <div class="sc sc-day"><small>📅 اليوم</small><b id="sumDay">0</b><span id="sypDay" style="display:block;font-size:12px"></span><span id="coinsDay"></span></div>
+  <div class="sc sc-week"><small>📊 هذا الأسبوع</small><b id="sumWeek">0</b><span id="sypWeek" style="display:block;font-size:12px"></span><span id="coinsWeek"></span></div>
+  <div class="sc sc-month"><small>🏆 هذا الشهر</small><b id="sumMonth">0</b><span id="sypMonth" style="display:block;font-size:12px"></span><span id="coinsMonth"></span></div>
+ </div>
+ <div class="cap">
+  <div class="cc"><small>💰 رأس المال (تكلفة الشحنات)</small><b id="capUsd">$0</b><span id="capSyp"></span></div>
+  <div class="cc"><small>🧾 مجموع ما قبضته</small><b id="gotSyp">0 ل.س</b><span id="gotUsd"></span></div>
+  <div class="cc"><small>📈 الربح الكلي</small><b id="profUsd" style="color:#4ade80">$0</b><span id="profSyp"></span></div>
+  <div class="cc"><small>🪙 مجموع الكوينزات المشحونة</small><b id="totCoins">0</b><span id="totOps"></span></div>
  </div>
  <div class="sec-head"><strong>أحدث العمليات</strong></div>
  <div id="opList"></div>
@@ -270,10 +281,15 @@ function renderLedger(){
  var ops=getOps(),now=new Date();
  function period(days){var from=new Date(now);from.setHours(0,0,0,0);from.setDate(from.getDate()-(days-1));
   var sel=ops.filter(function(o){return new Date(o.t)>=from;});
-  return {profit:sel.reduce(function(s,o){return s+o.profit;},0),coins:sel.reduce(function(s,o){return s+o.coins;},0),count:sel.length};}
+  return {profit:sel.reduce(function(s,o){return s+o.profit;},0),syp:sel.reduce(function(s,o){return s+o.syp;},0),coins:sel.reduce(function(s,o){return s+o.coins;},0),count:sel.length};}
  [['Day',1],['Week',7],['Month',30]].forEach(function(p){var r=period(p[1]);
   $('sum'+p[0]).textContent=r.profit.toFixed(3);
-  $('coins'+p[0]).textContent=r.count+' عملية · '+r.coins.toLocaleString('en-US')+' كوينز';});
+  $('syp'+p[0]).textContent='ربح '+Math.round(r.profit*rate).toLocaleString('en-US')+' ل.س';$('coins'+p[0]).textContent=r.count+' عملية · '+r.coins.toLocaleString('en-US')+' كوينز';});
+ var cap=ops.reduce(function(s,o){return s+(o.usd-o.profit);},0),got=ops.reduce(function(s,o){return s+o.syp;},0),pr=ops.reduce(function(s,o){return s+o.profit;},0);
+ $('capUsd').textContent='$'+cap.toFixed(3);$('capSyp').textContent='≈ '+Math.round(cap*rate).toLocaleString('en-US')+' ل.س';
+ $('gotSyp').textContent=got.toLocaleString('en-US')+' ل.س';$('gotUsd').textContent='≈ $'+(rate?got/rate:0).toFixed(3);
+ $('profUsd').textContent='$'+pr.toFixed(3);$('profSyp').textContent='≈ '+Math.round(pr*rate).toLocaleString('en-US')+' ل.س';
+ $('totCoins').textContent=ops.reduce(function(s,o){return s+o.coins;},0).toLocaleString('en-US');$('totOps').textContent=ops.length+' عملية شحن';
  var l=$('opList');l.innerHTML=ops.length?'':'<p class="note">ما في عمليات محفوظة بعد.</p>';
  ops.slice().reverse().forEach(function(o,ri){
   var i=ops.length-1-ri,d=new Date(o.t),r=document.createElement('div');r.className='app-row';
