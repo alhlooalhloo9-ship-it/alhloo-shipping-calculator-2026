@@ -39,7 +39,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .charge-btn{width:100%;padding:16px;border-radius:16px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(90deg,#7c3aed,#2563eb,#06b6d4)}
 .calc-note{color:#9db4d0;font-size:13px;margin:10px 0}
 .bottom-nav{display:flex;justify-content:space-around;border-top:1px solid rgba(255,255,255,.12);padding-top:10px;color:#8b93b8;font-size:12px}
-.bottom-nav .active{color:#c084fc}
+.bottom-nav .active{color:#c084fc}.bottom-nav span{cursor:pointer;padding:6px 14px;-webkit-tap-highlight-color:transparent}.bottom-nav span:active{opacity:.6}
 
 .home-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .hello{font-size:21px;font-weight:900}.hello-sub{color:#9db4d0;font-size:13px}
@@ -94,7 +94,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
  <div class="grid3" id="grid"></div>
  <p class="note" id="emptyNote"></p>
 
- <div class="bottom-nav home-nav"><span class="active">🏠<br>الرئيسية</span><span id="navApps">▦<br>التطبيقات</span><span id="navLedger">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
+ <div class="bottom-nav home-nav"><span class="active" id="navHome">🏠<br>الرئيسية</span><span id="navApps">▦<br>التطبيقات</span><span id="navLedger">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
 </section>
 
 <section id="calc" class="hidden">
@@ -117,7 +117,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="rate-pill">⇄ <span id="rateLine"></span></div>
   <button class="charge-btn" id="copyCoins">⚡ اشحن الآن</button>
   <div class="calc-note">🛡️ سيتم نسخ عدد الكوينزات وحفظ الشحنة بالحافظة فوراً</div>
-  <div class="bottom-nav"><span class="active">🏠<br>الرئيسية</span><span>🎁<br>المكافآت</span><span>👛<br>المحفظة</span><span>👤<br>حسابي</span></div>
+  <div class="bottom-nav"><span id="calcNavHome">🏠<br>الرئيسية</span><span id="calcNavRewards">🎁<br>المكافآت</span><span id="calcNavLedger">👛<br>المحفظة</span><span id="calcNavSettings">👤<br>حسابي</span></div>
  </div>
 </section>
 
@@ -280,6 +280,11 @@ $('appSearch').addEventListener('input',function(){var q=this.value.trim();
 $('navLedger').onclick=function(){renderLedger();show('ledger');};
 $('navSettings').onclick=function(){render();show('settings');};
 $('navApps').onclick=function(){window.scrollTo(0,0);};
+$('navHome').onclick=function(){show('home');window.scrollTo(0,0);};
+$('calcNavHome').onclick=function(){show('home');};
+$('calcNavRewards').onclick=function(){renderLedger();show('ledger');};
+$('calcNavLedger').onclick=function(){renderLedger();show('ledger');};
+$('calcNavSettings').onclick=function(){render();show('settings');};
 (function(){var ops=getOps();$('balancePill').textContent=ops.reduce(function(s,o){return s+o.profit;},0).toFixed(2);})();
 
 
