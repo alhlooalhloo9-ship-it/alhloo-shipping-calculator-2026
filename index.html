@@ -158,7 +158,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 
 <section id="detail" class="hidden">
  <div class="row" style="margin:0 0 12px"><button id="backDetail">← رجوع</button><strong id="detailTitle" style="font-size:20px;align-self:center"></strong></div>
- <div id="detailBody"></div>
+ <div class="row" style="margin-bottom:10px"><button id="detailPrev">◀ السابق</button><button id="detailNext">التالي ▶</button></div><div id="detailBody"></div>
 </section>
 
 <section id="settings" class="hidden">
@@ -349,35 +349,48 @@ var ib=$('installBtn');if(ib)ib.onclick=function(){
  if(deferredInstall){deferredInstall.prompt();deferredInstall=null;}
  else alert('من قائمة المتصفح ⋮ اختر: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');};
 
-function renderDetail(days,title){
- $('detailTitle').textContent=title;
+var detailMode='week',detailOffset=0;
+function renderDetail(mode,offset){
+ detailMode=mode;detailOffset=offset||0;
  var ops=getOps(),now=new Date();now.setHours(0,0,0,0);
- var html='';
- for(var i=0;i<days;i++){
-  var day=new Date(now);day.setDate(day.getDate()-i);
+ var startDay,days,title;
+ if(mode==='day'){startDay=new Date(now);startDay.setDate(startDay.getDate()-detailOffset);days=1;title='تفاصيل اليوم';}
+ else if(mode==='week'){startDay=new Date(now);startDay.setDate(startDay.getDate()-detailOffset*7-6);days=7;title=detailOffset===0?'تفاصيل هذا الأسبوع':'أسبوع قبل '+detailOffset;}
+ else{var base=new Date(now.getFullYear(),now.getMonth()-detailOffset,1);startDay=base;days=new Date(base.getFullYear(),base.getMonth()+1,0).getDate();title=base.toLocaleDateString('ar-SY',{month:'long',year:'numeric'});}
+ $('detailTitle').textContent=title;
+ $('detailNext').style.opacity=detailOffset===0?'.35':'1';
+ var html='',totPr=0,totGot=0,totCap=0,totCoins=0,totOps=0;
+ for(var i=days-1;i>=0;i--){
+  var day=new Date(startDay);day.setDate(day.getDate()+i);
+  if(day>now)continue;
   var next=new Date(day);next.setDate(next.getDate()+1);
   var sel=ops.filter(function(o){return o.t>=day.getTime()&&o.t<next.getTime();});
+  if(mode==='month'&&!sel.length)continue;
   var pr=sel.reduce(function(a,o){return a+o.profit;},0);
   var got=sel.reduce(function(a,o){return a+o.syp;},0);
   var cap=sel.reduce(function(a,o){return a+(o.usd-o.profit);},0);
   var coins=sel.reduce(function(a,o){return a+o.coins;},0);
+  totPr+=pr;totGot+=got;totCap+=cap;totCoins+=coins;totOps+=sel.length;
   var dayName=day.toLocaleDateString('ar-SY',{weekday:'long'});
-  html+='<div class="panel" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>'+dayName+' '+day.toLocaleDateString('en-GB')+'</strong><span class="pf" style="background:rgba(34,197,94,.16);color:#4ade80;border-radius:9px;padding:4px 9px;font-weight:700">ربح $'+pr.toFixed(3)+' · '+Math.round(pr*rate).toLocaleString('en-US')+' ل.س</span></div>';
-  html+='<div class="dt" style="color:#8b93b8;font-size:12px;margin:6px 0">'+sel.length+' عملية · '+coins.toLocaleString('en-US')+' كوينز · قبضت '+got.toLocaleString('en-US')+' ل.س · رأس المال $'+cap.toFixed(3)+'</div>';
-  if(!sel.length)html+='<div class="dt" style="color:#64748b;font-size:12px">ما في شحنات هاليوم</div>';
+  html+='<div class="panel" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>'+dayName+' '+day.toLocaleDateString('en-GB')+'</strong><span style="background:rgba(34,197,94,.16);color:#4ade80;border-radius:9px;padding:4px 9px;font-weight:700;font-size:12px">ربح $'+pr.toFixed(3)+' · '+Math.round(pr*rate).toLocaleString('en-US')+' ل.س</span></div>';
+  html+='<div style="color:#8b93b8;font-size:12px;margin:6px 0">'+sel.length+' عملية · '+coins.toLocaleString('en-US')+' كوينز · قبضت '+got.toLocaleString('en-US')+' ل.س · رأس المال $'+cap.toFixed(3)+'</div>';
+  if(!sel.length)html+='<div style="color:#64748b;font-size:12px">ما في شحنات هاليوم</div>';
   sel.slice().reverse().forEach(function(o){
    var d=new Date(o.t);
    html+='<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);font-size:13px"><span>'+o.app+' · '+o.coins.toLocaleString('en-US')+' كوينز<br><small style="color:#8b93b8">الساعة '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · قبضت '+o.syp.toLocaleString('en-US')+' ل.س</small></span><span style="color:#4ade80;font-weight:700">+$'+o.profit.toFixed(3)+'</span></div>';
   });
   html+='</div>';
  }
- $('detailBody').innerHTML=html;
+ var head='<div class="cap"><div class="cc"><small>📈 ربح الفترة</small><b style="color:#4ade80">$'+totPr.toFixed(3)+'</b><span>'+Math.round(totPr*rate).toLocaleString('en-US')+' ل.س</span></div><div class="cc"><small>💰 رأس المال</small><b>$'+totCap.toFixed(3)+'</b><span>قبضت '+totGot.toLocaleString('en-US')+' ل.س</span></div><div class="cc"><small>🪙 الكوينزات</small><b>'+totCoins.toLocaleString('en-US')+'</b><span>'+totOps+' عملية</span></div><div class="cc"><small>📅 الفترة</small><b style="font-size:13px">'+title+'</b><span>اضغط السابق للرجوع</span></div></div>';
+ $('detailBody').innerHTML=head+(html||'<p class="note">ما في شحنات بهالفترة.</p>');
  show('detail');
 }
-$('cardDay').onclick=function(){renderDetail(1,'تفاصيل اليوم');};
-$('cardWeek').onclick=function(){renderDetail(7,'تفاصيل الأسبوع');};
-$('cardMonth').onclick=function(){renderDetail(30,'تفاصيل الشهر');};
+$('cardDay').onclick=function(){renderDetail('day',0);};
+$('cardWeek').onclick=function(){renderDetail('week',0);};
+$('cardMonth').onclick=function(){renderDetail('month',0);};
 $('backDetail').onclick=function(){renderLedger();show('ledger');};
+$('detailPrev').onclick=function(){renderDetail(detailMode,detailOffset+1);};
+$('detailNext').onclick=function(){if(detailOffset>0)renderDetail(detailMode,detailOffset-1);};
 
 render();
 </script></body></html>
