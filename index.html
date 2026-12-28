@@ -188,6 +188,10 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="row"><button class="primary" id="saveApp">حفظ التطبيق</button><button id="cancelEdit" class="hidden">إلغاء التعديل</button></div>
   <p class="note">الحد الأدنى وسعر الشراء والبيع بيضلوا بالإعدادات بس، ما بيظهروا وقت الحساب.</p>
  </div>
+ <div class="panel"><h3 style="margin-top:0">النسخ الاحتياطي</h3>
+  <p class="note">نزّل نسخة من كل معلوماتك (التطبيقات والشحنات) واحفظها، وإذا نقلت لهاتف ثاني استوردها من هون وبترجع كلها.</p>
+  <div class="row"><button class="primary" id="exportBackup">⬇️ تنزيل نسخة احتياطية</button><label class="primary" style="text-align:center;padding:12px;border-radius:12px;cursor:pointer">⬆️ استيراد نسخة<input id="importBackup" type="file" accept=".json,application/json" style="display:none"></label></div>
+ </div>
  <div class="panel"><h3 style="margin-top:0">التطبيقات المضافة</h3><div id="appList"></div></div>
 </section>
 
@@ -408,6 +412,28 @@ $('backWallet').onclick=function(){show('home');};
 $('backDetail').onclick=function(){renderLedger();show('ledger');};
 $('detailPrev').onclick=function(){renderDetail(detailMode,detailOffset+1);};
 $('detailNext').onclick=function(){if(detailOffset>0)renderDetail(detailMode,detailOffset-1);};
+
+$('exportBackup').onclick=function(){
+ var data={apps:apps,ops:getOps(),rate:rate};
+ var blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='coins-backup.json';a.click();
+};
+$('importBackup').onchange=function(e){
+ var f=e.target.files[0];if(!f)return;
+ var r=new FileReader();
+ r.onload=function(){
+  try{
+   var d=JSON.parse(r.result);
+   if(d.apps){apps=d.apps;save();}
+   if(d.ops)saveOps(d.ops);
+   if(d.rate){rate=d.rate;store.setItem(RATE,String(rate));}
+   render();renderLedger();
+   alert('تم استيراد النسخة الاحتياطية بنجاح ✅');
+  }catch(err){alert('الملف غير صالح');}
+ };
+ r.readAsText(f);
+};
 
 render();
 </script></body></html>
