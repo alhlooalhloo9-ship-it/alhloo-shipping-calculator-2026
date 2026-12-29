@@ -297,7 +297,22 @@ $('saveApp').onclick=function(){
  if(editIndex>=0)apps[editIndex]=a;else apps.push(a);
  save();$('cancelEdit').click();render();alert('انحفظ التطبيق ✅');
 };
-$('copyCoins').onclick=function(){var v=$('inCoins').value.replace(/,/g,'');if(v&&navigator.clipboard)navigator.clipboard.writeText(v);if(current&&v){var usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;if(coins&&usd){var cost=current.sell>0?coins/current.coins*current.buy:0;var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});saveOps(ops);}}this.textContent='اننسخت وانحفظت بالحافظة ✅';var b=this;setTimeout(function(){b.textContent='⚡ اشحن الآن';},1500);};
+$('copyCoins').onclick=function(){
+ if(this.disabled)return;
+ var v=$('inCoins').value.replace(/,/g,'');
+ var usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;
+ if(!current||!coins||!usd)return;
+ if(navigator.clipboard)navigator.clipboard.writeText(v);
+ var cost=current.sell>0?coins/current.coins*current.buy:0;
+ var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});saveOps(ops);
+ // صوت واهتزاز تأكيد الحفظ
+ try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ctx=new AC(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.25);o.start();o.stop(ctx.currentTime+.25);}}catch(e){}
+ if(navigator.vibrate)navigator.vibrate(120);
+ // مسح المبلغ وقفل الزر ثانيتين لمنع تكرار الحفظ بالغلط
+ $('inUsd').value='';$('inSyp').value='';$('inCoins').value='';sync('usd');
+ var b=this;b.disabled=true;b.style.opacity=.55;b.textContent='اننسخت وانحفظت بالمحفظة ✅';
+ setTimeout(function(){b.disabled=false;b.style.opacity=1;b.textContent='⚡ اشحن الآن';},2000);
+};
 
 var OPS='coins_ops_v1';
 function getOps(){var o=JSON.parse(store.getItem(OPS)||'[]');if(!o.length){var b=JSON.parse(store.getItem(OPS+'_backup')||'[]');if(b.length){store.setItem(OPS,JSON.stringify(b));return b;}}return o;}
