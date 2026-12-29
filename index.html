@@ -114,6 +114,10 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="head-side"><span class="balance-pill">🪙 <span id="balancePill">0</span> <b>+</b></span><span class="avatar">👤</span></div>
  </div>
  <div class="search-row"><button id="settingsBtn" class="icon-btn">⚙️</button><input id="appSearch" placeholder="ابحث عن تطبيق... 🔍"></div>
+ <div id="backupReminder" class="hidden" style="background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.55);border-radius:14px;padding:12px;margin:0 0 14px;line-height:1.7">
+  <div>⚠️ صار أكثر من أسبوع بدون نسخة احتياطية من شحناتك. نزّل نسخة واحفظها عندك أو ابعتها بالمحادثة، حتى ما تخسر جردك إذا انمسحت بيانات المتصفح.</div>
+  <div class="row" style="margin-top:8px"><button class="primary" id="backupNowBtn">⬇️ تنزيل نسخة الآن</button><button id="backupLaterBtn">لاحقاً</button></div>
+ </div>
  <div class="sec-head"><strong>كل التطبيقات</strong><button id="ledgerBtn" class="link-btn">الحافظة 🗂️</button></div>
  <div class="grid3" id="grid"></div>
  <p class="note" id="emptyNote"></p>
@@ -319,8 +323,30 @@ $('copyCoins').onclick=function(){
 };
 
 var OPS='coins_ops_v1';
-function getOps(){var o=JSON.parse(store.getItem(OPS)||'[]');if(!o.length){var b=JSON.parse(store.getItem(OPS+'_backup')||'[]');if(b.length){store.setItem(OPS,JSON.stringify(b));return b;}}return o;}
-function saveOps(o){store.setItem(OPS,JSON.stringify(o));store.setItem(OPS+'_backup',JSON.stringify(o));}
+function snapKeyToday(){var d=new Date(),p=function(n){return String(n).padStart(2,'0');};return OPS+'_snap_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function snapKeys(){var ks=[];try{for(var i=0;i<store.length;i++){var k=store.key(i);if(k&&k.indexOf(OPS+'_snap_')===0)ks.push(k);}}catch(e){}return ks.sort();}
+function getOps(){
+ var o=[];try{o=JSON.parse(store.getItem(OPS)||'[]');}catch(e){}
+ if(!o.length){try{var b=JSON.parse(store.getItem(OPS+'_backup')||'[]');if(b.length)o=b;}catch(e){}}
+ if(!o.length){var ks=snapKeys();for(var i=ks.length-1;i>=0;i--){try{var sn=JSON.parse(store.getItem(ks[i])||'[]');if(sn.length){o=sn;break;}}catch(e){}}}
+ if(o.length){var str=JSON.stringify(o);store.setItem(OPS,str);store.setItem(OPS+'_backup',str);try{if(!store.getItem(snapKeyToday()))store.setItem(snapKeyToday(),str);}catch(e){}}
+ return o;
+}
+function saveOps(o){
+ var str=JSON.stringify(o);store.setItem(OPS,str);store.setItem(OPS+'_backup',str);
+ try{
+  if(o.length){store.setItem(snapKeyToday(),str);var ks=snapKeys();while(ks.length>7)store.removeItem(ks.shift());}
+  else{snapKeys().forEach(function(k){store.removeItem(k);});}
+ }catch(e){}
+}
+function opKey(o){return [o.t,o.app,o.coins,o.usd,o.syp].join('|');}
+function mergeOps(incoming){
+ var cur=getOps(),seen={},added=0;
+ cur.forEach(function(o){seen[opKey(o)]=1;});
+ (incoming||[]).forEach(function(o){if(o&&o.t&&!seen[opKey(o)]){cur.push(o);seen[opKey(o)]=1;added++;}});
+ cur.sort(function(a,b){return a.t-b.t;});saveOps(cur);
+ return {added:added,total:cur.length};
+}
 function renderLedger(){
  var ops=getOps(),now=new Date();
  function period(days){var from=new Date(now);from.setHours(0,0,0,0);from.setDate(from.getDate()-(days-1));
@@ -349,7 +375,7 @@ function renderLedger(){
 }
 $('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
 $('backBtn3').onclick=function(){history.back();};
-$('clearOps').onclick=function(){if(confirm('حذف كل العمليات المحفوظة؟')){store.removeItem(OPS);renderLedger();}};
+$('clearOps').onclick=function(){if(confirm('حذف كل العمليات المحفوظة؟')&&confirm('متأكد نهائياً؟ رح تنحذف الشحنات ونسخها اليومية من هالمتصفح، وما بترجع إلا من نسخة احتياطية نزلتها.')){store.removeItem(OPS);store.removeItem(OPS+'_backup');snapKeys().forEach(function(k){store.removeItem(k);});renderLedger();}};
 $('exportOps').onclick=function(){
  var lines=getOps().map(function(o){var d=new Date(o.t);return d.toLocaleDateString('en-GB')+' | '+o.app+' | '+o.coins+' كوينز | '+o.syp+' ل.س | ربح $'+o.profit.toFixed(3);});
  if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));alert('اننسخ الجدول ✅');};
@@ -437,6 +463,7 @@ $('exportBackup').onclick=function(){
  var blob=new Blob([JSON.stringify(data)],{type:'application/json'});
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
  var d=new Date(),p=function(n){return String(n).padStart(2,'0');};a.download='نسخة احتياطية لحاسبة الكوينزات '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'-'+p(d.getMinutes())+'.json';a.click();
+ store.setItem('coins_last_backup_v1',String(Date.now()));var br=$('backupReminder');if(br)br.classList.add('hidden');
 };
 $('importBackup').onchange=function(e){
  var f=e.target.files[0];if(!f)return;
@@ -444,15 +471,26 @@ $('importBackup').onchange=function(e){
  r.onload=function(){
   try{
    var d=JSON.parse(r.result);
-   if(d.apps){apps=d.apps;save();}
-   if(d.ops)saveOps(d.ops);
+   if(d.apps){var names={};apps.forEach(function(a){names[a.name]=1;});d.apps.forEach(function(a){if(a&&a.name&&!names[a.name]){apps.push(a);names[a.name]=1;}});save();}
+   var msg='تم استيراد النسخة الاحتياطية بنجاح ✅';
+   if(d.ops){var res=mergeOps(d.ops);msg+='\nانضافت '+res.added+' شحنة جديدة، وصار مجموع شحناتك '+res.total+' شحنة.';}
    if(d.rate){rate=d.rate;store.setItem(RATE,String(rate));}
-   render();renderLedger();
-   alert('تم استيراد النسخة الاحتياطية بنجاح ✅');
+   render();renderLedger();checkBackupReminder();
+   alert(msg);
   }catch(err){alert('الملف غير صالح');}
  };
  r.readAsText(f);
 };
 
+function checkBackupReminder(){
+ var el=$('backupReminder');if(!el)return;
+ var last=parseInt(store.getItem('coins_last_backup_v1')||'0',10);
+ var snooze=parseInt(store.getItem('coins_backup_snooze_v1')||'0',10);
+ var due=!last||(Date.now()-last>7*24*3600*1000);
+ el.classList.toggle('hidden',!(due&&Date.now()>snooze&&getOps().length));
+}
+$('backupNowBtn').onclick=function(){$('exportBackup').click();};
+$('backupLaterBtn').onclick=function(){store.setItem('coins_backup_snooze_v1',String(Date.now()+24*3600*1000));$('backupReminder').classList.add('hidden');};
+checkBackupReminder();
 render();
 </script></body></html>
