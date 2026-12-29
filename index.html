@@ -260,12 +260,13 @@ function render(){
 }
 function coinsPerUsd(a){return a.sell>0?a.coins/a.sell:0;}
 function openCalc(i){current=apps[i];$('calcName').textContent=current.name;$('inUsd').value='';$('inSyp').value='';$('inCoins').value='';show('calc');}
+function fmtNum(n){var s=n.toFixed(3);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
 function sync(from){
  if(!current)return;var cpu=coinsPerUsd(current),usd=0;
  if(from==='usd')usd=parseFloat($('inUsd').value)||0;
  if(from==='syp')usd=rate>0?(parseFloat($('inSyp').value)||0)/rate:0;
  if(from==='coins')usd=cpu>0?(parseFloat($('inCoins').value)||0)/cpu:0;
- if(from!=='usd')$('inUsd').value=usd?usd.toFixed(3):'';
+ if(from!=='usd')$('inUsd').value=usd?fmtNum(usd):'';
  if(from!=='syp')$('inSyp').value=usd?Math.round(usd*rate):'';
  if(from!=='coins')$('inCoins').value=usd?Math.floor(usd*cpu).toLocaleString('en-US'):'';$('rateLine').textContent='1$ = '+rate+' ل.س';
  var coinsNow=usd*cpu,cost=current.coins>0?coinsNow/current.coins*current.buy:0,profit=usd-cost;
