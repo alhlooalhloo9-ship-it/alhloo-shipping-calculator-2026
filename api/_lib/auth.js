@@ -30,7 +30,7 @@ export function requireAuth(req,res) {
   } catch { res.status(401).json({error:'انتهت الجلسة، سجّل الدخول مجدداً'}); return null; }
 }
 export function verifyPassword(password) {
-  const [scheme, rounds, salt, expected] = (process.env.AUTH_PASSWORD_HASH||'').split('$');
+  const [scheme, rounds, salt, expected] = (process.env.AUTH_PASSWORD_HASH||'').trim().split(/[$:]/);
   if(scheme!=='pbkdf2' || !rounds || !salt || !expected) return false;
   const actual=crypto.pbkdf2Sync(password,Buffer.from(salt,'base64'),Number(rounds),32,'sha256');
   const wanted=Buffer.from(expected,'base64');
