@@ -110,7 +110,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 </style></head><body>
 <section id="home">
  <div class="home-head">
-  <div><div class="hello">مرحباً 👋</div><div class="hello-sub">اختر التطبيق واشحن عملاتك</div></div>
+  <div><div class="hello">مرحباً 👋</div><div class="hello-sub">اختر التطبيق واشحن عملاتك · <span id="appVersion">الإصدار 2 · ربط وسام</span></div></div>
   <div class="head-side"><span class="balance-pill">🪙 <span id="balancePill">0</span> <b>+</b></span><span class="avatar">👤</span></div>
  </div>
  <div class="search-row"><button id="settingsBtn" class="icon-btn">⚙️</button><input id="appSearch" placeholder="ابحث عن تطبيق... 🔍"></div>
@@ -141,8 +141,9 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="field-row"><span class="badge green">$</span><input id="inUsd" inputmode="decimal" placeholder="0"><span class="field-label">الدولار<br><small>USD</small></span></div>
   <div class="field-row"><span class="badge gold">🪙</span><input id="inSyp" inputmode="decimal" placeholder="0"><span class="field-label">السوري<br><small>SYP</small></span></div>
   <div class="rate-pill">⇄ <span id="rateLine"></span></div>
-  <button class="charge-btn" id="copyCoins">⚡ اشحن الآن</button>
-  <div class="calc-note">🛡️ سيتم نسخ عدد الكوينزات وحفظ الشحنة بالحافظة فوراً</div>
+  <button class="charge-btn" id="copyCoins">⚡ اشحن الآن (نسخ العدد)</button>
+  <button id="manualAdd" style="width:100%;margin-top:8px;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.6);color:#fbbf24">🛟 إضافة يدوية احتياطية</button>
+  <div class="calc-note">🛡️ زر الشحن ينسخ عدد الكوينزات فقط، والشحنة تُضاف تلقائياً من موقع وسام. الزر الاحتياطي للإضافة اليدوية فقط إذا لم تصل الشحنة من الموقع.</div>
  </div>
 </section>
 
@@ -165,6 +166,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="cc"><small>🧾 مجموع ما قبضته</small><b id="gotSyp">0 ل.س</b><span id="gotUsd"></span></div>
   <div class="cc"><small>📈 الربح الكلي</small><b id="profUsd" style="color:#4ade80">$0</b><span id="profSyp"></span></div>
   <div class="cc"><small>🪙 مجموع الكوينزات المشحونة</small><b id="totCoins">0</b><span id="totOps"></span></div>
+  <div class="cc"><small>🏦 إيداعات رأس المال (شام كاش / وسام)</small><b id="depUsd">$0</b><span id="depCount"></span></div>
  </div>
  <div class="panel" style="margin-top:14px">
   <div id="todayLine" style="font-size:18px;font-weight:700;margin-bottom:4px"></div>
@@ -196,6 +198,12 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="field"><label>سعر بيع الباقة بالدولار</label><input id="fSell" inputmode="decimal" placeholder="مثال: 3.57"></div>
   <div class="row"><button class="primary" id="saveApp">حفظ التطبيق</button><button id="cancelEdit" class="hidden">إلغاء التعديل</button></div>
   <p class="note">الحد الأدنى وسعر الشراء والبيع بيضلوا بالإعدادات بس، ما بيظهروا وقت الحساب.</p>
+ </div>
+ <div class="panel"><h3 style="margin-top:0">☁️ المزامنة السحابية وربط وسام</h3>
+  <p class="note" id="cloudStatus">المزامنة تحفظ شحناتك سحابياً بالدمج فقط دون حذف أو استبدال، وشحنات وسام وإيداعات الشام كاش تُضاف تلقائياً إلى الحافظة.</p>
+  <div class="field"><label>اسم المستخدم</label><input id="cloudUser" autocomplete="username"></div>
+  <div class="field"><label>كلمة المرور</label><input id="cloudPass" type="password" autocomplete="current-password"></div>
+  <div class="row"><button class="primary" id="cloudLogin">تسجيل الدخول والمزامنة</button><button id="cloudSync">🔄 مزامنة الآن</button></div>
  </div>
  <div class="panel"><h3 style="margin-top:0">النسخ الاحتياطي</h3>
   <p class="note">نزّل نسخة من كل معلوماتك (التطبيقات والشحنات) واحفظها، وإذا نقلت لهاتف ثاني استوردها من هون وبترجع كلها.</p>
@@ -241,7 +249,7 @@ var current=null,editIndex=-1,imgData='';
 function save(){store.setItem(KEY,JSON.stringify(apps));}
 function $(id){return document.getElementById(id);}
 var confirmCb=null;
-function askConfirm(txt,cb){$('confirmText').textContent=txt;confirmCb=cb;$('confirmModal').classList.remove('hidden');}
+function askConfirm(txt,cb,yesLabel){$('confirmText').textContent=txt;$('confirmYes').textContent=yesLabel||'حذف';confirmCb=cb;$('confirmModal').classList.remove('hidden');}
 $('confirmYes').onclick=function(){$('confirmModal').classList.add('hidden');if(confirmCb)confirmCb();};
 $('confirmNo').onclick=function(){$('confirmModal').classList.add('hidden');confirmCb=null;};
 function show(id){['home','calc','settings','ledger','wallet','detail'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});var mp={home:'navHome',calc:'navHome',ledger:'navLedger',wallet:'navApps',detail:'navLedger',settings:'navSettings'};['navHome','navLedger','navApps','navSettings'].forEach(function(n){$(n).classList.toggle('on',mp[id]===n);});window.scrollTo(0,0);
@@ -310,21 +318,31 @@ $('saveApp').onclick=function(){
  if(editIndex>=0)apps[editIndex]=a;else apps.push(a);
  save();$('cancelEdit').click();render();alert('انحفظ التطبيق ✅');
 };
-$('copyCoins').onclick=function(){
- if(this.disabled)return;
- var v=$('inCoins').value.replace(/,/g,'');
- var usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;
- if(!current||!coins||!usd)return;
- if(navigator.clipboard)navigator.clipboard.writeText(v);
- var cost=current.sell>0?coins/current.coins*current.buy:0;
- var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(coins),usd:usd,syp:Math.round(syp),profit:usd-cost});saveOps(ops);
- // صوت واهتزاز تأكيد الحفظ
+function currentCalc(){
+ var v=$('inCoins').value.replace(/,/g,''),usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;
+ if(!current||!coins||!usd)return null;
+ return {v:v,usd:usd,syp:syp,coins:coins,cost:current.sell>0?coins/current.coins*current.buy:0};
+}
+function beepOk(){
  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ctx=new AC(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.25);o.start();o.stop(ctx.currentTime+.25);}}catch(e){}
  if(navigator.vibrate)navigator.vibrate(120);
- // مسح المبلغ وقفل الزر ثانيتين لمنع تكرار الحفظ بالغلط
- $('inUsd').value='';$('inSyp').value='';$('inCoins').value='';sync('usd');
- var b=this;b.disabled=true;b.style.opacity=.55;b.textContent='اننسخت وانحفظت بالمحفظة ✅';
- setTimeout(function(){b.disabled=false;b.style.opacity=1;b.textContent='⚡ اشحن الآن';},2000);
+}
+$('copyCoins').onclick=function(){
+ if(this.disabled)return;
+ var c=currentCalc();if(!c)return;
+ if(navigator.clipboard)navigator.clipboard.writeText(c.v);
+ beepOk();
+ var b=this;b.disabled=true;b.style.opacity=.55;b.textContent='اننسخ عدد الكوينزات ✅ الشحنة تُضاف من وسام';
+ setTimeout(function(){b.disabled=false;b.style.opacity=1;b.textContent='⚡ اشحن الآن (نسخ العدد)';},2000);
+};
+$('manualAdd').onclick=function(){
+ var c=currentCalc();if(!c){alert('احسب الشحنة أولاً ثم اضغط الإضافة الاحتياطية.');return;}
+ askConfirm('هل أنت متأكد؟ هالشحنة ما وصلت من موقع وسام؟ إذا وصلت من الموقع لا تضيفها يدوياً حتى ما تتكرر.',function(){
+  var ops=getOps();ops.push({t:Date.now(),app:current.name,coins:Math.round(c.coins),usd:c.usd,syp:Math.round(c.syp),profit:c.usd-c.cost,source:'manual'});
+  saveOps(ops);beepOk();cloudSync(false);
+  $('inUsd').value='';$('inSyp').value='';$('inCoins').value='';sync('usd');
+  alert('انضافت الشحنة يدوياً بالحافظة ✅');
+ },'إضافة الشحنة');
 };
 
 var OPS='coins_ops_v1';
@@ -344,11 +362,30 @@ function saveOps(o){
   else{snapKeys().forEach(function(k){store.removeItem(k);});}
  }catch(e){}
 }
-function opKey(o){return [o.t,o.app,o.coins,o.usd,o.syp].join('|');}
+function opKey(o){return o.srcKey?('src:'+o.srcKey):[o.t,o.app,o.coins,o.usd,o.syp].join('|');}
+var DEPS='coins_deposits_v1',DELETED='coins_deleted_v1';
+function getDeposits(){try{return JSON.parse(store.getItem(DEPS)||'[]');}catch(e){return[];}}
+function saveDeposits(d){store.setItem(DEPS,JSON.stringify(d));}
+function depKey(d){return d.srcKey?('src:'+d.srcKey):[d.t,d.usd,d.method||''].join('|');}
+function mergeDeposits(incoming){var cur=getDeposits(),seen={},added=0;cur.forEach(function(d){seen[depKey(d)]=1;});
+ (incoming||[]).forEach(function(d){if(d&&d.t&&!seen[depKey(d)]){cur.push(d);seen[depKey(d)]=1;added++;}});
+ cur.sort(function(a,b){return a.t-b.t;});saveDeposits(cur);return{added:added,total:cur.length};}
+function getDeleted(){try{return JSON.parse(store.getItem(DELETED)||'[]');}catch(e){return[];}}
+function addDeleted(keys){var cur=getDeleted();keys.forEach(function(k){if(cur.indexOf(k)<0)cur.push(k);});store.setItem(DELETED,JSON.stringify(cur));}
 function mergeOps(incoming){
- var cur=getOps(),seen={},added=0;
+ var cur=getOps(),seen={},added=0,deleted={};
+ getDeleted().forEach(function(k){deleted[k]=1;});
  cur.forEach(function(o){seen[opKey(o)]=1;});
- (incoming||[]).forEach(function(o){if(o&&o.t&&!seen[opKey(o)]){cur.push(o);seen[opKey(o)]=1;added++;}});
+ (incoming||[]).forEach(function(o){
+  if(!o||!o.t||deleted[opKey(o)]||seen[opKey(o)])return;
+  // شحنة وسام تطابق شحنة يدوية موجودة: نعلّم اليدوية ببصمة وسام بدل إضافتها مرتين
+  if(o.source==='wisam'){
+   var cost=o.cost!=null?o.cost:(o.usd-o.profit);
+   var match=cur.filter(function(m){return !m.srcKey&&m.app===o.app&&Math.round(m.coins)===Math.round(o.coins)&&Math.abs((m.usd-m.profit)-cost)<0.02&&Math.abs(m.t-o.t)<48*3600*1000;})[0];
+   if(match){match.srcKey=o.srcKey;seen[opKey(match)]=1;return;}
+  }
+  cur.push(o);seen[opKey(o)]=1;added++;
+ });
  cur.sort(function(a,b){return a.t-b.t;});saveOps(cur);
  return {added:added,total:cur.length};
 }
@@ -405,6 +442,7 @@ function renderLedger(){
  $('gotSyp').textContent=got.toLocaleString('en-US')+' ل.س';$('gotUsd').textContent='≈ $'+(rate?got/rate:0).toFixed(3);
  $('profUsd').textContent='$'+pr.toFixed(3);$('profSyp').textContent='≈ '+Math.round(pr*rate).toLocaleString('en-US')+' ل.س';
  $('totCoins').textContent=ops.reduce(function(s,o){return s+o.coins;},0).toLocaleString('en-US');$('totOps').textContent=ops.length+' عملية شحن';
+ var deps=getDeposits();$('depUsd').textContent='$'+deps.reduce(function(s,d){return s+(d.usd||0);},0).toFixed(2);$('depCount').textContent=deps.length+' إيداع';
  var l=$('opList');l.innerHTML=ops.length?'':'<p class="note">ما في عمليات محفوظة بعد.</p>';
  ops.slice().reverse().forEach(function(o,ri){
   var i=ops.length-1-ri,d=new Date(o.t),r=document.createElement('div');r.className='app-row';
@@ -415,12 +453,12 @@ function renderLedger(){
   r.querySelector('.nm').textContent=o.app;
   r.querySelector('.dt').textContent=d.toLocaleDateString('ar-SY',{weekday:'long'})+' '+d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س';
   r.querySelector('.pf').textContent='+$'+o.profit.toFixed(3);
-  r.querySelector('.del').onclick=function(){askConfirm('متأكد بدك تحذف هالشحنة؟',function(){var a=getOps();a.splice(i,1);saveOps(a);renderLedger();});};
+  r.querySelector('.del').onclick=function(){askConfirm('متأكد بدك تحذف هالشحنة؟',function(){var a=getOps();var removed=a.splice(i,1)[0];if(removed)addDeleted([opKey(removed)]);saveOps(a);renderLedger();cloudSync(false);});};
   l.appendChild(r);});
 }
 $('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
 $('backBtn3').onclick=function(){history.back();};
-$('clearOps').onclick=function(){if(confirm('حذف كل العمليات المحفوظة؟')&&confirm('متأكد نهائياً؟ رح تنحذف الشحنات ونسخها اليومية من هالمتصفح، وما بترجع إلا من نسخة احتياطية نزلتها.')){store.removeItem(OPS);store.removeItem(OPS+'_backup');snapKeys().forEach(function(k){store.removeItem(k);});renderLedger();}};
+$('clearOps').onclick=function(){if(confirm('حذف كل العمليات المحفوظة؟')&&confirm('متأكد نهائياً؟ رح تنحذف الشحنات ونسخها اليومية من هالمتصفح، وما بترجع إلا من نسخة احتياطية نزلتها.')){addDeleted(getOps().map(opKey));store.removeItem(OPS);store.removeItem(OPS+'_backup');snapKeys().forEach(function(k){store.removeItem(k);});renderLedger();cloudSync(false);}};
 $('exportOps').onclick=function(){
  var lines=getOps().map(function(o){var d=new Date(o.t);return d.toLocaleDateString('en-GB')+' | '+o.app+' | '+o.coins+' كوينز | '+o.syp+' ل.س | ربح $'+o.profit.toFixed(3);});
  if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));alert('اننسخ الجدول ✅');};
@@ -504,7 +542,7 @@ $('detailPrev').onclick=function(){renderDetail(detailMode,detailOffset+1);};
 $('detailNext').onclick=function(){if(detailOffset>0)renderDetail(detailMode,detailOffset-1);};
 
 $('exportBackup').onclick=function(){
- var data={apps:apps,ops:getOps(),rate:rate};
+ var data={apps:apps,ops:getOps(),deposits:getDeposits(),deleted:getDeleted(),rate:rate,version:2};
  var blob=new Blob([JSON.stringify(data)],{type:'application/json'});
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
  var d=new Date(),p=function(n){return String(n).padStart(2,'0');};a.download='نسخة احتياطية لحاسبة الكوينزات '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'-'+p(d.getMinutes())+'.json';a.click();
@@ -518,7 +556,9 @@ $('importBackup').onchange=function(e){
    var d=JSON.parse(r.result);
    if(d.apps){var names={};apps.forEach(function(a){names[a.name]=1;});d.apps.forEach(function(a){if(a&&a.name&&!names[a.name]){apps.push(a);names[a.name]=1;}});save();}
    var msg='تم استيراد النسخة الاحتياطية بنجاح ✅';
+   if(d.deleted)addDeleted(d.deleted);
    if(d.ops){var res=mergeOps(d.ops);msg+='\nانضافت '+res.added+' شحنة جديدة، وصار مجموع شحناتك '+res.total+' شحنة.';}
+   if(d.deposits){var rd=mergeDeposits(d.deposits);msg+='\nوانضاف '+rd.added+' إيداع.';}
    if(d.rate){rate=d.rate;store.setItem(RATE,String(rate));}
    render();renderLedger();checkBackupReminder();
    alert(msg);
@@ -537,5 +577,28 @@ function checkBackupReminder(){
 $('backupNowBtn').onclick=function(){$('exportBackup').click();};
 $('backupLaterBtn').onclick=function(){store.setItem('coins_backup_snooze_v1',String(Date.now()+24*3600*1000));$('backupReminder').classList.add('hidden');};
 checkBackupReminder();
+function cloudMsg(t){var el=$('cloudStatus');if(el)el.textContent=t;}
+function cloudSync(manual){
+ return fetch('api/sync',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+  body:JSON.stringify({services:apps,transactions:getOps(),deposits:getDeposits(),deletedTransactions:getDeleted(),rate:rate})})
+ .then(function(r){if(r.status===401){if(manual)cloudMsg('سجّل الدخول أولاً حتى تتم المزامنة السحابية.');return null;}
+  if(!r.ok)throw new Error('sync');return r.json();})
+ .then(function(d){if(!d)return;
+  if(d.services&&d.services.length){var names={};apps.forEach(function(a){names[a.name]=1;});
+   d.services.forEach(function(a){if(a&&a.name&&!names[a.name]){apps.push(a);names[a.name]=1;}});save();}
+  if(d.deletedTransactions)addDeleted(d.deletedTransactions);
+  var res=mergeOps(d.transactions||[]);mergeDeposits(d.deposits||[]);
+  render();renderLedger();
+  cloudMsg('✅ المزامنة السحابية شغالة. مجموع شحناتك '+res.total+' شحنة، وآخر مزامنة '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'.');
+ }).catch(function(){if(manual)cloudMsg('المزامنة السحابية غير مفعّلة على هذا الرابط بعد، وشحناتك محفوظة على جهازك كما هي دون أي خسارة.');});
+}
+$('cloudLogin').onclick=function(){
+ fetch('api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+  body:JSON.stringify({username:$('cloudUser').value.trim(),password:$('cloudPass').value})})
+ .then(function(r){if(!r.ok)throw new Error('login');$('cloudPass').value='';return cloudSync(true);})
+ .catch(function(){cloudMsg('تعذّر تسجيل الدخول. تأكد من الاسم وكلمة المرور، أو أن المزامنة لم تُفعّل على هذا الرابط بعد.');});
+};
+$('cloudSync').onclick=function(){cloudSync(true);};
 render();
+cloudSync(false);
 </script></body></html>
