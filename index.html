@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>حاسبة شحن الكوينزات</title><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#0a0a2e">
+<title>حاسبة شحن الكوينزات</title><script>try{var _us=parseInt(localStorage.getItem('alhloo_ui_scale'),10);if(_us>=60&&_us<=130)document.documentElement.style.zoom=_us/100;}catch(e){}</script><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#0a0a2e">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#0b1626;color:#eef4ff;padding:16px 14px 40px;padding-bottom:90px}
 h1{font-size:24px;margin:6px 0 2px}.sub{color:#9db4d0;margin-bottom:16px}
@@ -189,6 +189,11 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <p class="note">هاد السعر اللي بينضاف فيه رصيدك فعلياً، مو سعر السوق، حتى ما تخسر ربحك.</p>
  </div>
  <div class="panel">
+  <h3 style="margin-top:0">حجم الواجهة</h3>
+  <div class="field"><label>حجم الواجهة: <span id="uiScaleVal">100%</span></label><input id="uiScale" type="range" min="60" max="130" step="5" value="100" dir="ltr" style="padding:0;border:0;background:transparent;accent-color:#0ea5a4"></div>
+  <p class="note">حرّك السلايدر لتكبير أو تصغير كل الواجهة. بينحفظ الحجم على هالجهاز وبيضل متل ما تركته.</p>
+ </div>
+ <div class="panel">
   <h3 style="margin-top:0" id="formTitle">إضافة تطبيق</h3>
   <div class="field"><label>اسم التطبيق</label><input id="fName" placeholder="مثال: SUGO"></div>
   <div class="field"><label>صورة التطبيق</label><input id="fImg" type="file" accept="image/*"></div>
@@ -299,6 +304,7 @@ $('settingsBtn').onclick=function(){render();show('settings');};
 $('backBtn').onclick=function(){history.back();};
 $('backBtn2').onclick=function(){history.back();};
 $('rate').addEventListener('input',function(){rate=parseFloat(this.value)||0;store.setItem(RATE,rate);});
+(function(){var sl=$('uiScale');if(!sl)return;var v=parseInt(store.getItem('alhloo_ui_scale'),10);if(!(v>=60&&v<=130))v=100;sl.value=v;$('uiScaleVal').textContent=v+'%';document.documentElement.style.zoom=v/100;sl.addEventListener('input',function(){var n=parseInt(this.value,10)||100;$('uiScaleVal').textContent=n+'%';document.documentElement.style.zoom=n/100;store.setItem('alhloo_ui_scale',n);});})();
 $('fImg').addEventListener('change',function(){
  var f=this.files[0];if(!f)return;var r=new FileReader();
  r.onload=function(){var img=new Image();img.onload=function(){
