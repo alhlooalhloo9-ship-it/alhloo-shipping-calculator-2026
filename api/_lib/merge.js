@@ -53,3 +53,31 @@ export function mergeServices(current, incoming) {
   }
   return cur;
 }
+
+// أسماء تطبيقات وسام مقابل أسماء أحمد المضبوطة في الحاسبة
+export const APP_ALIASES = {
+  'SUGO': 'سوكو', 'MR7BA': 'مرحبا', 'XENA LIVE': 'اكس', 'Tami': 'تايمي',
+  'jwaker عداد': 'جواكر', 'SOULCHILL Crystal': 'سوشيل كرستال'
+};
+export function findService(services, appName) {
+  const list = services || [];
+  return list.find(a => a && a.name === appName) ||
+    list.find(a => a && a.name === APP_ALIASES[appName]) || null;
+}
+// إعادة حساب ربح شحنات وسام المستوردة بربح صفر بعد معرفة أسعار البيع.
+// لا يمس العمليات اليدوية ولا يحذف ولا يكرر شيئاً.
+export function recalcWisamProfits(transactions, services, rate) {
+  let recalculated = 0;
+  for (const o of transactions || []) {
+    if (!o || o.source !== 'wisam' || o.profit) continue;
+    const svc = findService(services, o.app);
+    if (!svc || !(svc.coins > 0) || !(svc.sell > 0)) continue;
+    const cost = o.cost != null ? o.cost : o.usd;
+    const revenue = o.coins / svc.coins * svc.sell;
+    if (Math.abs(revenue - cost) < 1e-9) continue;
+    o.usd = revenue; o.cost = cost; o.profit = revenue - cost;
+    if (rate) { o.syp = Math.round(revenue * rate); o.sypEstimated = true; }
+    recalculated++;
+  }
+  return recalculated;
+}
