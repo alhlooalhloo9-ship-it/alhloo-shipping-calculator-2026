@@ -107,6 +107,16 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .modal .box{background:#12263f;border-radius:18px;padding:20px;width:85%;max-width:320px;text-align:center}
 .modal .box p{font-size:16px;margin:0 0 16px}
 .modal .row button{flex:1}
+.op4{cursor:pointer}
+#opModal .box{text-align:right;max-width:360px;max-height:85vh;overflow:auto}
+#opModal .head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#opModal .head img{width:46px;height:46px;border-radius:12px;object-fit:cover;background:#16283f}
+#opModal .head .nm{font-size:18px;font-weight:700}
+#opModal .head .dt{font-size:12px;color:#8b93b8;margin-top:2px}
+#opModal .line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}
+#opModal .line .k{color:#9db4d0}
+#opModal .line .v{font-weight:700;text-align:left;word-break:break-all}
+#opModal .idv{font-size:11px;font-weight:400;direction:ltr;user-select:all}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -219,6 +229,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 
 <div class="bottom-nav"><span id="navHome">🏠<br>الرئيسية</span><span id="navLedger">🧾<br>السجل</span><span id="navApps">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
 <div id="confirmModal" class="modal hidden"><div class="box"><p id="confirmText"></p><div class="row"><button class="danger" id="confirmYes">حذف</button><button id="confirmNo">إلغاء</button></div></div></div>
+<div id="opModal" class="modal hidden"><div class="box"><div class="head"><img id="opImg" alt=""><div><div class="nm" id="opName"></div><div class="dt" id="opDate"></div></div></div><div id="opLines"></div><div class="row" style="margin-top:14px"><button class="primary" id="opClose">إغلاق</button></div></div></div>
 <script>
 var store=(function(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){var m={};return{getItem:function(k){return k in m?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];}};}})();
 var KEY='coins_apps_v1',RATE='coins_rate_v1';
@@ -443,6 +454,31 @@ function renderWeek(ops){
 var APP_ALIASES={'SUGO':'سوكو','MR7BA':'مرحبا','XENA LIVE':'اكس','Tami':'تايمي','jwaker عداد':'جواكر','SOULCHILL Crystal':'سوشيل كرستال'};
 function normAppName(n){return String(n||'').trim().replace(/\s+/g,' ');}
 function findAppForOp(name){var n=normAppName(name);var a=apps.filter(function(x){return normAppName(x.name)===n;})[0];if(a)return a;var alias=APP_ALIASES[n];if(alias)return apps.filter(function(x){return normAppName(x.name)===alias;})[0];return null;}
+function showOpDetails(o){
+ var appObj=findAppForOp(o.app),d=new Date(o.t);
+ $('opImg').src=(appObj&&appObj.img)?appObj.img:'';
+ $('opName').textContent=o.app;
+ $('opDate').textContent=d.toLocaleDateString('ar-SY',{weekday:'long'})+' '+d.toLocaleDateString('en-GB')+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ var cap=(o.cost!=null?o.cost:(o.usd-o.profit));
+ var rows=[];
+ rows.push(['عدد الكوينزات',o.coins.toLocaleString('en-US')+' كوينز']);
+ rows.push(['رأس المال (الكلفة)','$'+cap.toFixed(3)+' · ≈ '+Math.round(cap*rate).toLocaleString('en-US')+' ل.س']);
+ rows.push(['مبلغ البيع','$'+o.usd.toFixed(3)]);
+ if(o.syp!=null)rows.push(['قبضت',o.syp.toLocaleString('en-US')+' ل.س']);
+ rows.push(['الربح','+$'+o.profit.toFixed(3)+' · ≈ '+Math.round(o.profit*rate).toLocaleString('en-US')+' ل.س']);
+ rows.push(['المصدر',o.source==='wisam'?'وسام (مستوردة تلقائياً)':'يدوي']);
+ var txId=o.srcKey?String(o.srcKey).replace(/^wisam:order:/,''):'';
+ if(txId)rows.push(['رقم المعاملة (وسام)',txId]);
+ if(o.srcKey)rows.push(['الـID',o.srcKey]);
+ $('opLines').innerHTML='';
+ rows.forEach(function(r){var div=document.createElement('div');div.className='line';
+  var k=document.createElement('span');k.className='k';k.textContent=r[0];
+  var v=document.createElement('span');v.className='v'+((r[0].indexOf('ID')>-1||r[0].indexOf('المعاملة')>-1)?' idv':'');v.textContent=r[1];
+  div.appendChild(k);div.appendChild(v);$('opLines').appendChild(div);});
+ $('opModal').classList.remove('hidden');
+}
+$('opClose').onclick=function(){$('opModal').classList.add('hidden');};
+$('opModal').onclick=function(e){if(e.target===this)this.classList.add('hidden');};
 function renderLedger(){
  var ops=getOps(),now=new Date();
  renderWeek(ops);
@@ -468,7 +504,8 @@ function renderLedger(){
   r.querySelector('.nm').textContent=o.app;
   r.querySelector('.dt').textContent=d.toLocaleDateString('ar-SY',{weekday:'long'})+' '+d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · '+o.coins.toLocaleString('en-US')+' كوينز · قبضت '+o.syp.toLocaleString('en-US')+' ل.س';
   r.querySelector('.pf').textContent='+$'+o.profit.toFixed(3);
-  r.querySelector('.del').onclick=function(){askConfirm('متأكد بدك تحذف هالشحنة؟',function(){var a=getOps();var removed=a.splice(i,1)[0];if(removed)addDeleted([opKey(removed)]);saveOps(a);renderLedger();cloudSync(false);});};
+  r.onclick=function(){showOpDetails(o);};
+  r.querySelector('.del').onclick=function(e){e.stopPropagation();askConfirm('متأكد بدك تحذف هالشحنة؟',function(){var a=getOps();var removed=a.splice(i,1)[0];if(removed)addDeleted([opKey(removed)]);saveOps(a);renderLedger();cloudSync(false);});};
   l.appendChild(r);});
 }
 $('ledgerBtn').onclick=function(){renderLedger();show('ledger');};
