@@ -383,7 +383,13 @@ function mergeOps(incoming){
  getDeleted().forEach(function(k){deleted[k]=1;});
  cur.forEach(function(o){seen[opKey(o)]=1;});
  (incoming||[]).forEach(function(o){
-  if(!o||!o.t||deleted[opKey(o)]||seen[opKey(o)])return;
+  if(!o||!o.t||deleted[opKey(o)])return;
+  if(seen[opKey(o)]){
+   // ربح شحنة وسام أُعيد حسابه في السحابة: حدّث النسخة المحلية الصفرية
+   if(o.source==='wisam'&&o.profit){var ex=cur.filter(function(m){return opKey(m)===opKey(o);})[0];
+    if(ex&&!ex.profit){ex.usd=o.usd;ex.cost=o.cost;ex.profit=o.profit;ex.syp=o.syp;}}
+   return;
+  }
   // شحنة وسام تطابق شحنة يدوية موجودة: نعلّم اليدوية ببصمة وسام بدل إضافتها مرتين
   if(o.source==='wisam'){
    var cost=o.cost!=null?o.cost:(o.usd-o.profit);
