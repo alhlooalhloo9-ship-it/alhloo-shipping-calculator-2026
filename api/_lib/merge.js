@@ -11,21 +11,28 @@ export function depKey(d) {
 export function mergeTransactions(current, incoming, deletedSet) {
   const cur = Array.isArray(current) ? [...current] : [];
   const seen = new Set(cur.map(opKey));
-  let added = 0, matched = 0, skipped = 0;
+  const byKey = new Map(cur.map(m => [opKey(m), m]));
+  let added = 0, matched = 0, skipped = 0, updated = 0;
   for (const o of incoming || []) {
-    if (!o || !o.t || deletedSet.has(opKey(o)) || seen.has(opKey(o))) { skipped++; continue; }
+    if (!o || !o.t || deletedSet.has(opKey(o))) { skipped++; continue; }
+    if (seen.has(opKey(o))) {
+      // تعبئة ID العميل لشحنة مستوردة سابقاً دون تكرار أو مساس بالربح
+      const ex = byKey.get(opKey(o));
+      if (ex && o.customerId && !ex.customerId) { ex.customerId = o.customerId; updated++; }
+      skipped++; continue;
+    }
     if (o.source === 'wisam') {
       const cost = o.cost != null ? o.cost : o.usd - o.profit;
       const match = cur.find(m => !m.srcKey && m.app === o.app &&
         Math.round(m.coins) === Math.round(o.coins) &&
         Math.abs((m.usd - m.profit) - cost) < 0.02 &&
         Math.abs(m.t - o.t) < 48 * 3600 * 1000);
-      if (match) { match.srcKey = o.srcKey; seen.add(opKey(match)); matched++; continue; }
+      if (match) { match.srcKey = o.srcKey; if (o.customerId && !match.customerId) match.customerId = o.customerId; seen.add(opKey(match)); matched++; continue; }
     }
-    cur.push(o); seen.add(opKey(o)); added++;
+    cur.push(o); seen.add(opKey(o)); byKey.set(opKey(o), o); added++;
   }
   cur.sort((a, b) => a.t - b.t);
-  return { transactions: cur, added, matched, skipped };
+  return { transactions: cur, added, matched, skipped, updated };
 }
 
 export function mergeDeposits(current, incoming) {
