@@ -1,6 +1,6 @@
 import { requireAuth } from './_lib/auth.js';
 import { getDb } from './_lib/db.js';
-import { DATA_OWNER, mergeTransactions, mergeDeposits, mergeServices } from './_lib/merge.js';
+import { DATA_OWNER, mergeTransactions, mergeDeposits, mergeServices, recalcWisamProfits } from './_lib/merge.js';
 
 // مزامنة بالدمج فقط: العمليات والإيداعات تُدمج ببصمتها، ولا يُحذف أو يُستبدل شيء.
 export default async function handler(req, res) {
@@ -19,6 +19,7 @@ export default async function handler(req, res) {
     const dep = mergeDeposits(doc.deposits || [], body.deposits || []);
     const services = mergeServices(doc.services || [], body.services || []);
     const rate = Number(body.rate) > 0 ? Number(body.rate) : doc.rate;
+    const recalculated = recalcWisamProfits(tx.transactions, services, rate);
     await col.updateOne({ _id: DATA_OWNER }, {
       $set: {
         services, transactions: tx.transactions, deposits: dep.deposits,
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true, services, transactions: tx.transactions, deposits: dep.deposits,
       deletedTransactions: [...deleted], added: tx.added, matched: tx.matched,
-      depositsAdded: dep.added, total: tx.transactions.length
+      depositsAdded: dep.added, recalculated, total: tx.transactions.length
     });
   } catch (e) {
     console.error('CoinShipping sync error', e);
