@@ -440,6 +440,9 @@ function renderWeek(ops){
  }
  $('weekFoot').textContent=(best?'🏆 أفضل يوم: '+DAY_NAMES[best.date.getDay()]+' ($'+fmtNum(best.profit)+') · ':'')+'🛡️ '+backupTxt;
 }
+var APP_ALIASES={'SUGO':'سوكو','MR7BA':'مرحبا','XENA LIVE':'اكس','Tami':'تايمي','jwaker عداد':'جواكر','SOULCHILL Crystal':'سوشيل كرستال'};
+function normAppName(n){return String(n||'').trim().replace(/\s+/g,' ');}
+function findAppForOp(name){var n=normAppName(name);var a=apps.filter(function(x){return normAppName(x.name)===n;})[0];if(a)return a;var alias=APP_ALIASES[n];if(alias)return apps.filter(function(x){return normAppName(x.name)===alias;})[0];return null;}
 function renderLedger(){
  var ops=getOps(),now=new Date();
  renderWeek(ops);
@@ -459,7 +462,7 @@ function renderLedger(){
  ops.slice().reverse().forEach(function(o,ri){
   var i=ops.length-1-ri,d=new Date(o.t),r=document.createElement('div');r.className='app-row';
   r.className='op4';
-  var appObj=apps.filter(function(a){return a.name===o.app;})[0];
+  var appObj=findAppForOp(o.app);
   r.innerHTML='<img alt=""><div class="info"><div class="nm"></div><div class="dt"></div></div><span class="pf"></span><button class="del">🗑</button>';
   if(appObj&&appObj.img)r.querySelector('img').src=appObj.img;
   r.querySelector('.nm').textContent=o.app;
