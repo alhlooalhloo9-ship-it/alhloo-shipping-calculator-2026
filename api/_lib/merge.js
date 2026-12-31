@@ -61,8 +61,9 @@ export const APP_ALIASES = {
 };
 export function findService(services, appName) {
   const list = services || [];
+  const norm = String(appName || '').replace(/\s+/g, ' ').trim();
   return list.find(a => a && a.name === appName) ||
-    list.find(a => a && a.name === APP_ALIASES[appName]) || null;
+    list.find(a => a && a.name === APP_ALIASES[norm]) || null;
 }
 // إعادة حساب ربح شحنات وسام المستوردة بربح صفر بعد معرفة أسعار البيع.
 // لا يمس العمليات اليدوية ولا يحذف ولا يكرر شيئاً.
