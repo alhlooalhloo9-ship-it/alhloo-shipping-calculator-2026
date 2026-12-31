@@ -47,6 +47,7 @@ export default async function handler(req, res) {
         usd: revenue, cost, profit: revenue - cost,
         syp: rate ? Math.round(revenue * rate) : 0, sypEstimated: true,
         source: 'wisam',
+        ...(o.customerId ? { customerId: String(o.customerId).slice(0, 64) } : {}),
         srcKey: o.id ? 'wisam:order:' + o.id : fingerprint('wisam:order', [t, o.app, coins, cost])
       });
     }
@@ -65,7 +66,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true, added: tx.added, matched: tx.matched, skipped: tx.skipped,
       depositsAdded: dep.added, depositsSkipped: dep.skipped,
-      total: tx.transactions.length, recalculated, unknownApps: [...unknownApps]
+      total: tx.transactions.length, recalculated, customerIdsUpdated: tx.updated || 0, unknownApps: [...unknownApps]
     });
   } catch (e) {
     console.error('Wisam import error', e);
