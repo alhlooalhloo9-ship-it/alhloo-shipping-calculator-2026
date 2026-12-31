@@ -124,6 +124,15 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 #dayModal .dop{display:flex;justify-content:space-between;gap:10px;padding:9px 6px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;cursor:pointer;border-radius:8px}
 #dayModal .dop small{color:#8b93b8}
 .week-day{cursor:pointer}
+
+#newOpBubble{position:fixed;left:14px;bottom:110px;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#0e8a63);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;z-index:90;animation:newOpPulse 1.2s ease-in-out infinite}
+#newOpBubble .cnt{position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:12px;font-weight:700;min-width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+@keyframes newOpPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+#newOpModal{z-index:110}
+#newOpModal .box{text-align:right;max-width:360px}
+#newOpModal .line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}
+#newOpModal .line .k{color:#9db4d0}
+#newOpModal .line .v{font-weight:700;text-align:left;word-break:break-all}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -238,6 +247,8 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 <div id="confirmModal" class="modal hidden"><div class="box"><p id="confirmText"></p><div class="row"><button class="danger" id="confirmYes">حذف</button><button id="confirmNo">إلغاء</button></div></div></div>
 <div id="dayModal" class="modal hidden"><div class="box"><div class="dtitle" id="dayTitle"></div><div class="dtot" id="dayTotals"></div><div id="dayOps"></div><div class="row" style="margin-top:14px"><button class="primary" id="dayClose">إغلاق</button></div></div></div>
 <div id="opModal" class="modal hidden"><div class="box"><div class="head"><img id="opImg" alt=""><div><div class="nm" id="opName"></div><div class="dt" id="opDate"></div></div></div><div id="opLines"></div><div class="row" style="margin-top:14px"><button class="primary" id="opClose">إغلاق</button></div></div></div>
+<div id="newOpBubble" class="hidden" title="شحنات جديدة">📨<span class="cnt" id="newOpCount"></span></div>
+<div id="newOpModal" class="modal hidden"><div class="box"><h3 style="margin:0 0 4px">📨 شحنة جديدة نزلت</h3><div class="note" id="newOpPos"></div><div id="newOpLines"></div><div class="row" style="margin-top:14px"><button class="primary" id="newOpDone">تم ✓</button><button id="newOpLater">لاحقاً</button></div></div></div>
 <script>
 var store=(function(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){var m={};return{getItem:function(k){return k in m?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];}};}})();
 var KEY='coins_apps_v1',RATE='coins_rate_v1';
@@ -512,6 +523,48 @@ $('dayClose').onclick=function(){$('dayModal').classList.add('hidden');};
 $('dayModal').onclick=function(e){if(e.target===this)this.classList.add('hidden');};
 $('opClose').onclick=function(){$('opModal').classList.add('hidden');};
 $('opModal').onclick=function(e){if(e.target===this)this.classList.add('hidden');};
+
+var SEEN_OPS='coins_seen_ops_v1';
+function getSeen(){try{return JSON.parse(store.getItem(SEEN_OPS)||'null');}catch(e){return null;}}
+function saveSeen(a){store.setItem(SEEN_OPS,JSON.stringify(a.slice(-2000)));}
+var newOpQueue=[];
+function refreshNewOps(){
+ var seen=getSeen();
+ if(seen===null){$('newOpBubble').classList.add('hidden');return;}
+ var set={};seen.forEach(function(k){set[k]=1;});
+ newOpQueue=getOps().filter(function(o){return !set[opKey(o)];}).sort(function(a,b){return a.t-b.t;});
+ if(newOpQueue.length){$('newOpCount').textContent=newOpQueue.length;$('newOpBubble').classList.remove('hidden');}
+ else $('newOpBubble').classList.add('hidden');
+}
+function baselineSeenIfFirst(){
+ if(getSeen()===null){saveSeen(getOps().map(opKey));}
+ refreshNewOps();
+}
+function showNextNewOp(){
+ if(!newOpQueue.length){$('newOpModal').classList.add('hidden');refreshNewOps();return;}
+ var o=newOpQueue[0],d=new Date(o.t);
+ var cap=(o.cost!=null?o.cost:(o.usd-o.profit));
+ $('newOpPos').textContent='شحنة 1 من '+newOpQueue.length+' · نزلت بالسجل ✓';
+ var rows=[['التطبيق',o.app],['الكوينزات',o.coins.toLocaleString('en-US')+' كوينز']];
+ if(o.customerId)rows.push(['ID العميل',String(o.customerId)]);
+ rows.push(['رأس المال','$'+cap.toFixed(3)]);
+ rows.push(['الربح','+$'+o.profit.toFixed(3)]);
+ rows.push(['الوقت',d.toLocaleDateString('en-GB')+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})]);
+ var box=$('newOpLines');box.innerHTML='';
+ rows.forEach(function(r){var div=document.createElement('div');div.className='line';
+  var k=document.createElement('span');k.className='k';k.textContent=r[0];
+  var v=document.createElement('span');v.className='v';v.textContent=r[1];
+  div.appendChild(k);div.appendChild(v);box.appendChild(div);});
+ $('newOpModal').classList.remove('hidden');
+}
+$('newOpBubble').onclick=showNextNewOp;
+$('newOpLater').onclick=function(){$('newOpModal').classList.add('hidden');};
+$('newOpDone').onclick=function(){
+ var o=newOpQueue.shift();if(!o)return;
+ var seen=getSeen()||[];seen.push(opKey(o));saveSeen(seen);
+ refreshNewOps();
+ if(newOpQueue.length)showNextNewOp();else $('newOpModal').classList.add('hidden');
+};
 function renderLedger(){
  var ops=getOps(),now=new Date();
  renderWeek(ops);
@@ -673,7 +726,7 @@ function cloudSync(manual){
    d.services.forEach(function(a){if(a&&a.name&&!names[a.name]){apps.push(a);names[a.name]=1;}});save();}
   if(d.deletedTransactions)addDeleted(d.deletedTransactions);
   var res=mergeOps(d.transactions||[]);mergeDeposits(d.deposits||[]);
-  render();renderLedger();
+  render();renderLedger();baselineSeenIfFirst();
   cloudMsg('✅ المزامنة السحابية شغالة. مجموع شحناتك '+res.total+' شحنة، وآخر مزامنة '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'.');
  }).catch(function(){if(manual)cloudMsg('المزامنة السحابية غير مفعّلة على هذا الرابط بعد، وشحناتك محفوظة على جهازك كما هي دون أي خسارة.');});
 }
@@ -684,6 +737,6 @@ $('cloudLogin').onclick=function(){
  .catch(function(){cloudMsg('تعذّر تسجيل الدخول. تأكد من الاسم وكلمة المرور، أو أن المزامنة لم تُفعّل على هذا الرابط بعد.');});
 };
 $('cloudSync').onclick=function(){cloudSync(true);};
-render();
+render();refreshNewOps();
 cloudSync(false);
 </script></body></html>
