@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from './_lib/db.js';
-import { DATA_OWNER, mergeTransactions, mergeDeposits } from './_lib/merge.js';
+import { DATA_OWNER, mergeTransactions, mergeDeposits, findService, recalcWisamProfits } from './_lib/merge.js';
 
 // استيراد قراءة-فقط من وسام: طلبات الشحن من «طلباتي» وإيداعات الشام كاش من «دفعاتي».
 // يُستدعى من مهمة المزامنة المجدولة بمفتاح SYNC_SECRET في ترويسة x-sync-secret.
@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       const t = Number(o.t), coins = Number(o.coins), cost = Number(o.usd);
       if (!t || !coins || !(cost >= 0) || !o.app) continue;
       const appName = aliases[o.app] || o.app;
-      const svc = services.find(a => a.name === appName);
+      const svc = findService(services, appName);
       if (!svc) unknownApps.add(o.app);
       // الإيراد والربح من أسعار بيع أحمد المضبوطة؛ إن لم يُعرف التطبيق يبقى الربح صفراً حتى يضبطه
       const revenue = svc && svc.coins > 0 ? coins / svc.coins * svc.sell : cost;
@@ -58,13 +58,14 @@ export default async function handler(req, res) {
     const deleted = new Set(doc.deletedTransactions || []);
     const tx = mergeTransactions(doc.transactions || [], txIncoming, deleted);
     const dep = mergeDeposits(doc.deposits || [], depIncoming);
+    const recalculated = recalcWisamProfits(tx.transactions, services, rate);
     await col.updateOne({ _id: DATA_OWNER }, {
       $set: { transactions: tx.transactions, deposits: dep.deposits, updatedAt: new Date() }
     }, { upsert: true });
     return res.status(200).json({
       ok: true, added: tx.added, matched: tx.matched, skipped: tx.skipped,
       depositsAdded: dep.added, depositsSkipped: dep.skipped,
-      total: tx.transactions.length, unknownApps: [...unknownApps]
+      total: tx.transactions.length, recalculated, unknownApps: [...unknownApps]
     });
   } catch (e) {
     console.error('Wisam import error', e);
