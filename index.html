@@ -117,6 +117,13 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 #opModal .line .k{color:#9db4d0}
 #opModal .line .v{font-weight:700;text-align:left;word-break:break-all}
 #opModal .idv{font-size:11px;font-weight:400;direction:ltr;user-select:all}
+#opModal{z-index:100}
+#dayModal .box{text-align:right;max-width:380px;max-height:85vh;overflow:auto}
+#dayModal .dtitle{font-size:18px;font-weight:700;margin-bottom:4px}
+#dayModal .dtot{color:#9db4d0;font-size:13px;margin-bottom:8px;line-height:1.7}
+#dayModal .dop{display:flex;justify-content:space-between;gap:10px;padding:9px 6px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;cursor:pointer;border-radius:8px}
+#dayModal .dop small{color:#8b93b8}
+.week-day{cursor:pointer}
 </style></head><body>
 <section id="home">
  <div class="home-head">
@@ -229,6 +236,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 
 <div class="bottom-nav"><span id="navHome">🏠<br>الرئيسية</span><span id="navLedger">🧾<br>السجل</span><span id="navApps">👛<br>المحفظة</span><span id="navSettings">👤<br>حسابي</span></div>
 <div id="confirmModal" class="modal hidden"><div class="box"><p id="confirmText"></p><div class="row"><button class="danger" id="confirmYes">حذف</button><button id="confirmNo">إلغاء</button></div></div></div>
+<div id="dayModal" class="modal hidden"><div class="box"><div class="dtitle" id="dayTitle"></div><div class="dtot" id="dayTotals"></div><div id="dayOps"></div><div class="row" style="margin-top:14px"><button class="primary" id="dayClose">إغلاق</button></div></div></div>
 <div id="opModal" class="modal hidden"><div class="box"><div class="head"><img id="opImg" alt=""><div><div class="nm" id="opName"></div><div class="dt" id="opDate"></div></div></div><div id="opLines"></div><div class="row" style="margin-top:14px"><button class="primary" id="opClose">إغلاق</button></div></div></div>
 <script>
 var store=(function(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){var m={};return{getItem:function(k){return k in m?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];}};}})();
@@ -427,23 +435,24 @@ function renderWeek(ops){
   var profit=sel.reduce(function(x,o){return x+o.profit;},0);
   var capital=sel.reduce(function(x,o){return x+(o.usd-o.profit);},0);
   var got=sel.reduce(function(x,o){return x+o.syp;},0);
-  var day={date:d,count:sel.length,profit:profit,capital:capital,got:got,today:i===0};
+  var day={date:d,count:sel.length,profit:profit,capital:capital,got:got,today:i===0,ops:sel};
   days.push(day);
   if(profit>maxProfit)maxProfit=profit;
   if(sel.length&&(!best||profit>best.profit))best=day;
  }
  var html='';
- days.forEach(function(day){
+ days.forEach(function(day,idx){
   var pct=maxProfit>0?Math.max(3,Math.round(day.profit/maxProfit*100)):0;
-  html+='<div style="padding:7px 8px;border-top:1px solid rgba(255,255,255,.07);border-radius:10px;'+(day.today?'background:rgba(14,165,164,.14);':'')+'">'
+  html+='<div class="week-day" data-idx="'+idx+'" title="اضغط لعرض شحنات هاليوم" style="padding:7px 8px;border-top:1px solid rgba(255,255,255,.07);border-radius:10px;'+(day.today?'background:rgba(14,165,164,.14);':'')+'">'
    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
    +'<span style="'+(day.today?'font-weight:700;':'opacity:.85')+'">'+DAY_NAMES[day.date.getDay()]+' <small style="opacity:.65">'+day.date.getDate()+'/'+(day.date.getMonth()+1)+(day.today?' · اليوم':'')+'</small></span>'
-   +'<span style="white-space:nowrap">'+opsWord(day.count)+(day.count?' · ربح <b style="color:#4ade80">$'+fmtNum(day.profit)+'</b>':'')+'</span></div>'
+   +'<span style="white-space:nowrap">'+opsWord(day.count)+(day.count?' · ربح <b style="color:#4ade80">$'+fmtNum(day.profit)+'</b>':'')+' <small style="opacity:.6">›</small></span></div>'
    +(day.count?'<div class="note" style="margin-top:2px">رأس المال اللي دفعته: <b>$'+fmtNum(day.capital)+'</b> · قبضت '+day.got.toLocaleString('en-US')+' ل.س</div>':'')
    +(day.count?'<div style="height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:5px"><div style="height:5px;border-radius:3px;width:'+pct+'%;background:linear-gradient(90deg,#0ea5a4,#4ade80)"></div></div>':'')
    +'</div>';
  });
  $('weekDays').innerHTML=html;
+ Array.prototype.forEach.call(document.querySelectorAll('.week-day'),function(el){el.onclick=function(){showDayOps(days[+el.dataset.idx]);};});
  var last=parseInt(store.getItem('coins_last_backup_v1')||'0',10);
  var backupTxt;
  if(!last)backupTxt='لسا ما نزلت نسخة احتياطية من هالمتصفح';
@@ -480,6 +489,27 @@ function showOpDetails(o){
   div.appendChild(k);div.appendChild(v);$('opLines').appendChild(div);});
  $('opModal').classList.remove('hidden');
 }
+function showDayOps(day){
+ if(!day)return;
+ var coins=day.ops.reduce(function(x,o){return x+o.coins;},0);
+ $('dayTitle').textContent='📅 شحنات '+DAY_NAMES[day.date.getDay()]+' '+day.date.getDate()+'/'+(day.date.getMonth()+1)+'/'+day.date.getFullYear()+(day.today?' · اليوم':'');
+ $('dayTotals').textContent=opsWord(day.count)+' · '+coins.toLocaleString('en-US')+' كوينز · رأس المال $'+fmtNum(day.capital)+' · قبضت '+day.got.toLocaleString('en-US')+' ل.س · الربح $'+fmtNum(day.profit);
+ var box=$('dayOps');box.innerHTML='';
+ if(!day.count){var e=document.createElement('div');e.className='note';e.textContent='ما في شحنات هاليوم.';box.appendChild(e);}
+ day.ops.slice().reverse().forEach(function(o){
+  var d=new Date(o.t),r=document.createElement('div');r.className='dop';
+  var left=document.createElement('span');left.textContent=o.app+' · '+o.coins.toLocaleString('en-US')+' كوينز';
+  var small=document.createElement('small');small.textContent='الساعة '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · قبضت '+o.syp.toLocaleString('en-US')+' ل.س · اضغط للتفاصيل';
+  left.appendChild(document.createElement('br'));left.appendChild(small);
+  var pf=document.createElement('span');pf.style.cssText='color:#4ade80;font-weight:700;white-space:nowrap';pf.textContent='+$'+o.profit.toFixed(3);
+  r.appendChild(left);r.appendChild(pf);
+  r.onclick=function(){showOpDetails(o);};
+  box.appendChild(r);
+ });
+ $('dayModal').classList.remove('hidden');
+}
+$('dayClose').onclick=function(){$('dayModal').classList.add('hidden');};
+$('dayModal').onclick=function(e){if(e.target===this)this.classList.add('hidden');};
 $('opClose').onclick=function(){$('opModal').classList.add('hidden');};
 $('opModal').onclick=function(e){if(e.target===this)this.classList.add('hidden');};
 function renderLedger(){
