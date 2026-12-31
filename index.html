@@ -296,7 +296,7 @@ function render(){
  apps.forEach(function(a,i){
   var d=document.createElement('div');d.className='tile';d.dataset.name=a.name;
   d.innerHTML=(a.img?'<img src="'+a.img+'">':'<img alt="">')+'<div class="name"></div>';
-  d.querySelector('.name').textContent=a.name;
+  d.querySelector('.name').textContent=a.name+((a.needsSellPrice||!(a.sell>0))?' 🆕':'');
   d.onclick=function(){openCalc(i);};g.appendChild(d);
  });
  $('emptyNote').textContent=apps.length?'':'ما في تطبيقات مضافة. ادخل الإعدادات واضغط إضافة تطبيق.';
@@ -304,7 +304,7 @@ function render(){
  apps.forEach(function(a,i){
   var r=document.createElement('div');r.className='app-row';
   r.innerHTML='<span></span><span><button data-e="'+i+'">تعديل</button> <button class="danger" data-d="'+i+'">حذف</button></span>';
-  r.querySelector('span').textContent=a.name+' · '+Number(a.coins).toLocaleString('en-US')+' كوينز · شراء $'+a.buy+' · بيع $'+a.sell;
+  r.querySelector('span').textContent=a.name+' · '+Number(a.coins).toLocaleString('en-US')+' كوينز · شراء $'+a.buy+' · بيع $'+a.sell+((a.needsSellPrice||!(a.sell>0))?' · 🆕 جديد من وسام — عبّي سعر البيع':'');
   l.appendChild(r);
  });
  l.querySelectorAll('[data-e]').forEach(function(b){b.onclick=function(){startEdit(+b.dataset.e);};});
@@ -312,7 +312,7 @@ function render(){
  $('rate').value=rate;
 }
 function coinsPerUsd(a){return a.sell>0?a.coins/a.sell:0;}
-function openCalc(i){current=apps[i];$('calcName').textContent=current.name;$('inUsd').value='';$('inSyp').value='';$('inCoins').value='';show('calc');}
+function openCalc(i){current=apps[i];if(!(current.sell>0)){alert('هالتطبيق انضاف تلقائياً من وسام. عبّي سعر بيعه من الإعدادات أولاً حتى ينحسب الربح.');render();show('settings');startEdit(i);return;}$('calcName').textContent=current.name;$('inUsd').value='';$('inSyp').value='';$('inCoins').value='';show('calc');}
 function fmtNum(n){var s=n.toFixed(3);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
 function sync(from){
  if(!current)return;var cpu=coinsPerUsd(current),usd=0;
@@ -350,10 +350,10 @@ function startEdit(i){editIndex=i;var a=apps[i];imgData=a.img||'';
 $('cancelEdit').onclick=function(){editIndex=-1;imgData='';$('formTitle').textContent='إضافة تطبيق';
  ['fName','fCoins','fMin','fBuy','fSell'].forEach(function(id){$(id).value='';});this.classList.add('hidden');};
 $('saveApp').onclick=function(){
- var a={name:$('fName').value.trim(),img:imgData,coins:parseFloat($('fCoins').value)||0,min:parseFloat($('fMin').value)||0,buy:parseFloat($('fBuy').value)||0,sell:parseFloat($('fSell').value)||0};
+ var a={name:$('fName').value.trim(),img:imgData,coins:parseFloat($('fCoins').value)||0,min:parseFloat($('fMin').value)||0,buy:parseFloat($('fBuy').value)||0,sell:parseFloat($('fSell').value)||0,needsSellPrice:false};
  if(!a.name||!a.coins||!a.sell){alert('عبّي الاسم وعدد الكوينزات وسعر البيع على الأقل.');return;}
  if(editIndex>=0)apps[editIndex]=a;else apps.push(a);
- save();$('cancelEdit').click();render();alert('انحفظ التطبيق ✅');
+ save();$('cancelEdit').click();render();cloudSync(false);alert('انحفظ التطبيق ✅ وانحسب ربح شحناته.');
 };
 function currentCalc(){
  var v=$('inCoins').value.replace(/,/g,''),usd=parseFloat($('inUsd').value)||0,syp=parseFloat($('inSyp').value)||0,coins=parseFloat(v)||0;
@@ -488,7 +488,7 @@ function showOpDetails(o){
  rows.push(['رأس المال (الكلفة)','$'+cap.toFixed(3)+' · ≈ '+Math.round(cap*rate).toLocaleString('en-US')+' ل.س']);
  rows.push(['مبلغ البيع','$'+o.usd.toFixed(3)]);
  if(o.syp!=null)rows.push(['قبضت',o.syp.toLocaleString('en-US')+' ل.س']);
- rows.push(['الربح','+$'+o.profit.toFixed(3)+' · ≈ '+Math.round(o.profit*rate).toLocaleString('en-US')+' ل.س']);
+ rows.push(['الربح',o.profitPending?'بانتظار سعر البيع — عبّيه من الإعدادات':' +$'+o.profit.toFixed(3)+' · ≈ '+Math.round(o.profit*rate).toLocaleString('en-US')+' ل.س']);
  rows.push(['المصدر',o.source==='wisam'?'وسام (مستوردة تلقائياً)':'يدوي']);
  if(o.customerId)rows.push(['ID العميل',String(o.customerId)]);
  var txId=o.srcKey?String(o.srcKey).replace(/^wisam:order:/,''):'';
@@ -549,7 +549,7 @@ function showNextNewOp(){
  var rows=[['التطبيق',o.app],['الكوينزات',o.coins.toLocaleString('en-US')+' كوينز']];
  if(o.customerId)rows.push(['ID العميل',String(o.customerId)]);
  rows.push(['رأس المال','$'+cap.toFixed(3)]);
- rows.push(['الربح','+$'+o.profit.toFixed(3)]);
+ rows.push(['الربح',o.profitPending?'بانتظار سعر البيع — عبّيه من الإعدادات':' +$'+o.profit.toFixed(3)]);
  rows.push(['الوقت',d.toLocaleDateString('en-GB')+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})]);
  var box=$('newOpLines');box.innerHTML='';
  rows.forEach(function(r){var div=document.createElement('div');div.className='line';
@@ -723,8 +723,11 @@ function cloudSync(manual){
  .then(function(r){if(r.status===401){if(manual)cloudMsg('سجّل الدخول أولاً حتى تتم المزامنة السحابية.');return null;}
   if(!r.ok)throw new Error('sync');return r.json();})
  .then(function(d){if(!d)return;
-  if(d.services&&d.services.length){var names={};apps.forEach(function(a){names[a.name]=1;});
-   d.services.forEach(function(a){if(a&&a.name&&!names[a.name]){apps.push(a);names[a.name]=1;}});save();}
+  if(d.services&&d.services.length){var byName={};apps.forEach(function(a){byName[a.name]=a;});
+   d.services.forEach(function(a){if(!a||!a.name)return;var ex=byName[a.name];
+    if(!ex){apps.push(a);byName[a.name]=a;}
+    else{if(a.img&&!ex.img)ex.img=a.img;if(a.sell>0&&!(ex.sell>0)){ex.sell=a.sell;ex.needsSellPrice=false;}
+     if(a.needsSellPrice&&!(ex.sell>0))ex.needsSellPrice=true;}});save();}
   if(d.deletedTransactions)addDeleted(d.deletedTransactions);
   var res=mergeOps(d.transactions||[]);mergeDeposits(d.deposits||[]);
   render();renderLedger();baselineSeenIfFirst();

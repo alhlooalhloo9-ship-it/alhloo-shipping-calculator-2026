@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from './_lib/db.js';
-import { DATA_OWNER, mergeTransactions, mergeDeposits, findService, recalcWisamProfits } from './_lib/merge.js';
+import { DATA_OWNER, mergeTransactions, mergeDeposits, findService, recalcWisamProfits, ensureAutoService } from './_lib/merge.js';
 
 // استيراد قراءة-فقط من وسام: طلبات الشحن من «طلباتي» وإيداعات الشام كاش من «دفعاتي».
 // يُستدعى من مهمة المزامنة المجدولة بمفتاح SYNC_SECRET في ترويسة x-sync-secret.
@@ -28,25 +28,34 @@ export default async function handler(req, res) {
     if (orders.length > 5000 || depositsIn.length > 5000) return res.status(413).json({ error: 'حجم البيانات كبير جداً' });
     const db = await getDb(); const col = db.collection('users');
     const doc = await col.findOne({ _id: DATA_OWNER }) || {};
-    const services = doc.services || [];
+    let services = doc.services || [];
     const rate = Number(body.rate) > 0 ? Number(body.rate) : (doc.rate || 0);
     const aliases = body.aliases && typeof body.aliases === 'object' ? body.aliases : {};
 
     const txIncoming = [];
     const unknownApps = new Set();
+    const autoAddedApps = [];
+    const cleanImg = v => {
+      const u = String(v || '').slice(0, 2000);
+      return /^https:\/\//i.test(u) ? u : '';
+    };
     for (const o of orders) {
       const t = Number(o.t), coins = Number(o.coins), cost = Number(o.usd);
       if (!t || !coins || !(cost >= 0) || !o.app) continue;
       const appName = aliases[o.app] || o.app;
-      const svc = findService(services, appName);
-      if (!svc) unknownApps.add(o.app);
+      const img = cleanImg(o.img || o.icon || o.imageUrl);
+      const ensured = ensureAutoService(services, appName, o.app, coins, cost, img);
+      services = ensured.services;
+      const svc = ensured.service;
+      if (ensured.added) { unknownApps.add(o.app); autoAddedApps.push(appName); }
       // الإيراد والربح من أسعار بيع أحمد المضبوطة؛ إن لم يُعرف التطبيق يبقى الربح صفراً حتى يضبطه
-      const revenue = svc && svc.coins > 0 ? coins / svc.coins * svc.sell : cost;
+      const revenue = svc && svc.coins > 0 && svc.sell > 0 ? coins / svc.coins * svc.sell : cost;
       txIncoming.push({
         t, app: appName, coins: Math.round(coins),
         usd: revenue, cost, profit: revenue - cost,
         syp: rate ? Math.round(revenue * rate) : 0, sypEstimated: true,
         source: 'wisam',
+        ...(svc && !(svc.sell > 0) ? { profitPending: true } : {}),
         ...(o.customerId ? { customerId: String(o.customerId).slice(0, 64) } : {}),
         srcKey: o.id ? 'wisam:order:' + o.id : fingerprint('wisam:order', [t, o.app, coins, cost])
       });
@@ -61,12 +70,13 @@ export default async function handler(req, res) {
     const dep = mergeDeposits(doc.deposits || [], depIncoming);
     const recalculated = recalcWisamProfits(tx.transactions, services, rate);
     await col.updateOne({ _id: DATA_OWNER }, {
-      $set: { transactions: tx.transactions, deposits: dep.deposits, updatedAt: new Date() }
+      $set: { services, transactions: tx.transactions, deposits: dep.deposits, updatedAt: new Date() }
     }, { upsert: true });
     return res.status(200).json({
       ok: true, added: tx.added, matched: tx.matched, skipped: tx.skipped,
       depositsAdded: dep.added, depositsSkipped: dep.skipped,
-      total: tx.transactions.length, recalculated, customerIdsUpdated: tx.updated || 0, unknownApps: [...unknownApps]
+      total: tx.transactions.length, recalculated, customerIdsUpdated: tx.updated || 0, unknownApps: [...unknownApps], autoAddedApps,
+      needsSellPrice: services.filter(a => a && a.needsSellPrice && !(a.sell > 0)).map(a => a.name)
     });
   } catch (e) {
     console.error('Wisam import error', e);

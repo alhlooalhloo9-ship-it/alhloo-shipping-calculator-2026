@@ -55,7 +55,12 @@ export function mergeServices(current, incoming) {
     else if (a && a.name) {
       // تحديث أسعار تطبيق موجود من نسخة العميل دون حذف أي تطبيق آخر
       const i = cur.findIndex(x => x.name === a.name);
-      if (i >= 0 && (a.buy || a.sell)) cur[i] = { ...cur[i], ...a, img: a.img || cur[i].img };
+      if (i >= 0 && (a.buy || a.sell || a.img)) {
+        const old = cur[i];
+        cur[i] = { ...old, ...a, img: a.img || old.img,
+          sell: a.sell > 0 ? a.sell : (old.sell || 0),
+          needsSellPrice: (a.sell > 0 || old.sell > 0) ? false : !!(a.needsSellPrice || old.needsSellPrice) };
+      }
     }
   }
   return cur;
@@ -77,15 +82,31 @@ export function findService(services, appName) {
 export function recalcWisamProfits(transactions, services, rate) {
   let recalculated = 0;
   for (const o of transactions || []) {
-    if (!o || o.source !== 'wisam' || o.profit) continue;
+    if (!o || o.source !== 'wisam' || (o.profit && !o.profitPending)) continue;
     const svc = findService(services, o.app);
     if (!svc || !(svc.coins > 0) || !(svc.sell > 0)) continue;
     const cost = o.cost != null ? o.cost : o.usd;
     const revenue = o.coins / svc.coins * svc.sell;
     if (Math.abs(revenue - cost) < 1e-9) continue;
-    o.usd = revenue; o.cost = cost; o.profit = revenue - cost;
+    o.usd = revenue; o.cost = cost; o.profit = revenue - cost; delete o.profitPending;
     if (rate) { o.syp = Math.round(revenue * rate); o.sypEstimated = true; }
     recalculated++;
   }
   return recalculated;
+}
+
+// تطبيق وسام غير موجود بالحاسبة: يُضاف تلقائياً كباقي التطبيقات بلا سعر بيع،
+// وأحمد يعبّي سعر البيع من الإعدادات فيُعاد حساب ربح شحناته.
+export function ensureAutoService(services, appName, wisamName, coins, cost, img) {
+  const list = Array.isArray(services) ? services : [];
+  let svc = findService(list, appName);
+  if (svc) {
+    if (img && !svc.img) svc.img = img;
+    return { services: list, service: svc, added: false };
+  }
+  svc = { name: appName, img: img || '', coins: Math.round(coins) || 0,
+    min: Math.round(coins) || 0, buy: cost || 0, sell: 0,
+    autoAdded: true, needsSellPrice: true, wisamName: wisamName || appName };
+  list.push(svc);
+  return { services: list, service: svc, added: true };
 }
