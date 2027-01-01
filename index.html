@@ -53,7 +53,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
 .tile{background:#12263f;border:1px solid #1e3a5c;border-radius:18px;padding:14px 6px 10px;text-align:center;cursor:pointer}
 .tile img{width:58px;height:58px;object-fit:cover;border-radius:16px;background:linear-gradient(135deg,#7c3aed,#ec4899)}
 .tile .name{font-size:15px;font-weight:700;margin-top:8px}
-.tile .pkg{font-size:12px;color:#fbbf24;font-weight:800;margin-top:3px}
+.tile .pkg{font-size:12px;color:#fbbf24;font-weight:800;margin-top:3px;line-height:1.6}.tile .pkg .pr{color:#4ade80}
 .pkg-fixed{text-align:right}.pkg-fixed span{color:#d8b4fe}.pkg-fixed b{display:block;font-size:34px;font-weight:900;color:#fff;padding:2px 0}
 .pkg-fixed small{color:#fbbf24;font-weight:800}
 .promo{margin-top:18px;border-radius:20px;padding:18px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#4c1d95,#7c3aed,#2563eb)}
@@ -158,7 +158,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2a4a73;backgr
   <div class="calc-top"><button id="backBtn" class="icon-btn">←</button><strong class="gold-title">🛡️ حاسبة شحن الكوينزات</strong><span id="calcName"></span></div>
   <div class="summary-card">
     <div class="summary-top">
-      <div class="summary-coins" id="coinsBox"><span>الكوينزات</span><input id="inCoins" inputmode="decimal" placeholder="0"></div><div class="pkg-fixed hidden" id="pkgBox"><span>باقة ثابتة</span><b id="pkgPrice">$0</b><small id="pkgName"></small></div>
+      <div class="summary-coins" id="coinsBox"><span>الكوينزات</span><input id="inCoins" inputmode="decimal" placeholder="0"></div><div class="pkg-fixed hidden" id="pkgBox"><span>باقة ثابتة</span><b id="pkgPrice">$0</b><small id="pkgName"></small><div id="pkgOrig" style="color:#d8b4fe;font-size:14px;margin-top:4px;line-height:1.7"></div></div>
       <div class="coin-pile">🪙🪙<br>🪙</div>
     </div>
     <div class="stats-row">
@@ -300,7 +300,7 @@ function render(){
  var g=$('grid');g.innerHTML='';
  apps.forEach(function(a,i){
   var d=document.createElement('div');d.className='tile';d.dataset.name=a.name;
-  d.innerHTML=(a.img?'<img src="'+a.img+'">':'<img alt="">')+'<div class="name"></div>'+(isFixedPkg(a)?'<div class="pkg">باقة ثابتة · $'+a.sell+'</div>':'');
+  d.innerHTML=(a.img?'<img src="'+a.img+'">':'<img alt="">')+'<div class="name"></div>'+(isFixedPkg(a)?'<div class="pkg">باقة ثابتة<br>بيع $'+a.sell+(a.buy>0?'<br>أصلي $'+fmtNum(a.buy)+'<br><span class="pr">ربح $'+fmtNum(a.sell-a.buy)+'</span>':'<br>الأصلي: بانتظار أول شحنة')+'</div>':'');
   d.querySelector('.name').textContent=a.name+((a.needsSellPrice||!(a.sell>0))?' 🆕':'');
   d.onclick=function(){openCalc(i);};g.appendChild(d);
  });
@@ -309,7 +309,7 @@ function render(){
  apps.forEach(function(a,i){
   var r=document.createElement('div');r.className='app-row';
   r.innerHTML='<span></span><span><button data-e="'+i+'">تعديل</button> <button class="danger" data-d="'+i+'">حذف</button></span>';
-  r.querySelector('span').textContent=isFixedPkg(a)?(a.name+' · باقة ثابتة · سعر الباقة $'+a.sell+(a.buy>0?' · شراء $'+a.buy:'')):(a.name+' · '+Number(a.coins).toLocaleString('en-US')+' كوينز · شراء $'+a.buy+' · بيع $'+a.sell+((a.needsSellPrice||!(a.sell>0))?' · 🆕 جديد من وسام — عبّي سعر البيع':''));
+  r.querySelector('span').textContent=isFixedPkg(a)?(a.name+' · باقة ثابتة · بيع $'+a.sell+(a.buy>0?' · أصلي $'+fmtNum(a.buy)+' · ربح $'+fmtNum(a.sell-a.buy):' · الأصلي بانتظار أول شحنة')):(a.name+' · '+Number(a.coins).toLocaleString('en-US')+' كوينز · شراء $'+a.buy+' · بيع $'+a.sell+((a.needsSellPrice||!(a.sell>0))?' · 🆕 جديد من وسام — عبّي سعر البيع':''));
   l.appendChild(r);
  });
  l.querySelectorAll('[data-e]').forEach(function(b){b.onclick=function(){startEdit(+b.dataset.e);};});
@@ -325,7 +325,7 @@ function openCalc(i){current=apps[i];if(!(current.sell>0)){alert('هالتطبي
  $('lblCostUsd').textContent=fx?'تكلفة الباقة بالدولار':'تكلفة الكوينزات بالدولار';
  $('lblCostSyp').textContent=fx?'تكلفة الباقة بالليرة السورية':'تكلفة الكوينزات بالليرة السورية';
  $('copyCoins').textContent=fx?'⚡ اشحن الباقة (نسخ اسم الباقة)':'⚡ اشحن الآن (نسخ العدد)';
- if(fx){$('pkgPrice').textContent='$'+current.sell;$('pkgName').textContent=current.name;$('inCoins').value='1';}
+ if(fx){$('pkgPrice').textContent='$'+current.sell;$('pkgName').textContent=current.name+' · سعر البيع';$('pkgOrig').innerHTML=current.buy>0?('السعر الأصلي $'+fmtNum(current.buy)+'<br><span style="color:#4ade80;font-weight:800">الربح $'+fmtNum(current.sell-current.buy)+'</span>'):'السعر الأصلي والربح: بانتظار أول شحنة من وسام';$('inCoins').value='1';}
  show('calc');if(fx)sync('fixed');}
 function fmtNum(n){var s=n.toFixed(3);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
 function sync(from){
