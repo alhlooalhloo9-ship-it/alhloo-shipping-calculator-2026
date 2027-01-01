@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from './_lib/db.js';
-import { DATA_OWNER, mergeTransactions, mergeDeposits, findService, recalcWisamProfits, ensureAutoService } from './_lib/merge.js';
+import { DATA_OWNER, mergeTransactions, mergeDeposits, findService, recalcWisamProfits, ensureAutoService, profitPercentFor } from './_lib/merge.js';
 
 // استيراد قراءة-فقط من وسام: طلبات الشحن من «طلباتي» وإيداعات الشام كاش من «دفعاتي».
 // يُستدعى من مهمة المزامنة المجدولة بمفتاح SYNC_SECRET في ترويسة x-sync-secret.
@@ -48,8 +48,11 @@ export default async function handler(req, res) {
       services = ensured.services;
       const svc = ensured.service;
       if (ensured.added) { unknownApps.add(o.app); autoAddedApps.push(appName); }
-      // الإيراد والربح من أسعار بيع أحمد المضبوطة؛ إن لم يُعرف التطبيق يبقى الربح صفراً حتى يضبطه
-      const revenue = svc && svc.coins > 0 && svc.sell > 0 ? coins / svc.coins * svc.sell : cost;
+      // الإيراد والربح من أسعار بيع أحمد المضبوطة؛ إن لم يُعرف التطبيق يبقى الربح صفراً حتى يضبطه.
+      // تطبيقات قاعدة النسبة (MTN/سيريتل): الربح 20% من التكلفة بالضبط.
+      const percent = profitPercentFor(appName);
+      const revenue = percent > 0 ? cost * (1 + percent / 100)
+        : (svc && svc.coins > 0 && svc.sell > 0 ? coins / svc.coins * svc.sell : cost);
       txIncoming.push({
         t, app: appName, coins: Math.round(coins),
         usd: revenue, cost, profit: revenue - cost,
@@ -76,7 +79,8 @@ export default async function handler(req, res) {
       ok: true, added: tx.added, matched: tx.matched, skipped: tx.skipped,
       depositsAdded: dep.added, depositsSkipped: dep.skipped,
       total: tx.transactions.length, recalculated, customerIdsUpdated: tx.updated || 0, unknownApps: [...unknownApps], autoAddedApps,
-      needsSellPrice: services.filter(a => a && a.needsSellPrice && !(a.sell > 0)).map(a => a.name)
+      needsSellPrice: services.filter(a => a && a.needsSellPrice && !(a.sell > 0)).map(a => a.name),
+      servicesMissingIcon: services.filter(a => a && a.autoAdded && !a.img).map(a => a.name)
     });
   } catch (e) {
     console.error('Wisam import error', e);
