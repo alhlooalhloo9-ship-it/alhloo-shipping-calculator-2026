@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from './_lib/db.js';
-import { DATA_OWNER, mergeTransactions, mergeDeposits, findService, recalcWisamProfits, ensureAutoService, profitPercentFor } from './_lib/merge.js';
+import { DATA_OWNER, mergeTransactions, mergeDeposits, findService, recalcWisamProfits, ensureAutoService, profitPercentFor, ensureFixedPackages } from './_lib/merge.js';
 
 // استيراد قراءة-فقط من وسام: طلبات الشحن من «طلباتي» وإيداعات الشام كاش من «دفعاتي».
 // يُستدعى من مهمة المزامنة المجدولة بمفتاح SYNC_SECRET في ترويسة x-sync-secret.
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
     if (orders.length > 5000 || depositsIn.length > 5000) return res.status(413).json({ error: 'حجم البيانات كبير جداً' });
     const db = await getDb(); const col = db.collection('users');
     const doc = await col.findOne({ _id: DATA_OWNER }) || {};
-    let services = doc.services || [];
+    let services = ensureFixedPackages(doc.services || []);
     const rate = Number(body.rate) > 0 ? Number(body.rate) : (doc.rate || 0);
     const aliases = body.aliases && typeof body.aliases === 'object' ? body.aliases : {};
 

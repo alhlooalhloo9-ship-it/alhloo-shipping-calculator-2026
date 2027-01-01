@@ -474,9 +474,21 @@ function renderWeek(ops){
  }
  $('weekFoot').textContent=(best?'🏆 أفضل يوم: '+DAY_NAMES[best.date.getDay()]+' ($'+fmtNum(best.profit)+') · ':'')+'🛡️ '+backupTxt;
 }
-var APP_ALIASES={'SUGO':'سوكو','MR7BA':'مرحبا','XENA LIVE':'اكس','Tami':'تايمي','jwaker عداد':'جواكر','SOULCHILL Crystal':'سوشيل كرستال'};
+var APP_ALIASES={'SUGO':'سوكو','MR7BA':'مرحبا','XENA LIVE':'اكس','Tami':'تايمي','jwaker عداد':'جواكر','SOULCHILL Crystal':'سوشيل كرستال',
+'110 جوهرة':'فري فاير 100+10 مجوهرة','100+10 مجوهرة':'فري فاير 100+10 مجوهرة',
+'210+21 مجوهرة':'فري فاير 210+21 مجوهرة','231 جوهرة':'فري فاير 210+21 مجوهرة',
+'530 جوهرة':'فري فاير 530+53 مجوهرة','530+53 مجوهرة':'فري فاير 530+53 مجوهرة','583 جوهرة':'فري فاير 530+53 مجوهرة',
+'1060+108 مجوهرة':'فري فاير 1060+108 مجوهرة','1168 جوهرة':'فري فاير 1060+108 مجوهرة',
+'2200+220 مجوهرة':'فري فاير 2200+220 مجوهرة','2420 جوهرة':'فري فاير 2200+220 مجوهرة',
+'عضوية أسبوعية':'فري فاير عضوية أسبوعية','عضوية شهرية':'فري فاير عضوية شهرية','تصريح بوياه':'فري فاير تصريح بوياه',
+'PUBG GLOBAL 60 UC':'ببجي 60 شدة UC','60 UC':'ببجي 60 شدة UC',
+'PUBG GLOBAL 300+25 UC':'ببجي 325 شدة UC','300+25 UC':'ببجي 325 شدة UC','325 UC':'ببجي 325 شدة UC',
+'PUBG GLOBAL 660 UC':'ببجي 660 شدة UC','660 UC':'ببجي 660 شدة UC',
+'PUBG GLOBAL 1800 UC':'ببجي 1800 شدة UC','1800 UC':'ببجي 1800 شدة UC',
+'PUBG GLOBAL 3850 UC':'ببجي 3850 شدة UC','3850 UC':'ببجي 3850 شدة UC',
+'PUBG GLOBAL 8100 UC':'ببجي 8100 شدة UC','8100 UC':'ببجي 8100 شدة UC'};
 function normAppName(n){return String(n||'').trim().replace(/\s+/g,' ');}
-function findAppForOp(name){var n=normAppName(name);var a=apps.filter(function(x){return normAppName(x.name)===n;})[0];if(a)return a;var alias=APP_ALIASES[n];if(alias)return apps.filter(function(x){return normAppName(x.name)===alias;})[0];return null;}
+function findAppForOp(name){var n=normAppName(name);var alias=APP_ALIASES[n];if(alias){var t=apps.filter(function(x){return normAppName(x.name)===alias;})[0];if(t)return t;}return apps.filter(function(x){return normAppName(x.name)===n;})[0]||null;}
 function showOpDetails(o){
  var appObj=findAppForOp(o.app),d=new Date(o.t);
  $('opImg').src=(appObj&&appObj.img)?appObj.img:'';
